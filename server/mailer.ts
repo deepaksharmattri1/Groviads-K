@@ -84,14 +84,12 @@ function buildHtmlEmail(payload: NotificationPayload, companyEmail: string): str
 }
 
 export function getNotificationConfig() {
-  const ownerEmail = process.env.NOTIFICATION_EMAIL?.trim() || 'contact@groviads.com';
-  const companyEmail = process.env.COMPANY_EMAIL?.trim() || 'contact@groviads.com';
+  const ownerEmail = process.env.NOTIFICATION_EMAIL?.trim() || 'deepakss7321@gmail.com';
+  const companyEmail = process.env.COMPANY_EMAIL?.trim() || 'deepakss7321@gmail.com';
 
   const resendApiKey = process.env.RESEND_API_KEY?.trim() || '';
   const resendFrom =
-    process.env.RESEND_FROM?.trim() ||
-    process.env.SMTP_FROM?.trim() ||
-    'GROVIADS Notifications <onboarding@resend.dev>';
+    process.env.RESEND_FROM?.trim() || 'GROVIADS Notifications <onboarding@resend.dev>';
 
   const web3FormsKey = process.env.WEB3FORMS_ACCESS_KEY?.trim() || '';
 
@@ -145,41 +143,90 @@ export function getNotificationConfig() {
   };
 }
 
+async function postResendEmail(
+  apiKey: string,
+  body: {
+    from: string;
+    to: string[];
+    reply_to: string;
+    subject: string;
+    text: string;
+    html: string;
+  }
+): Promise<{ ok: boolean; status: number; errText: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (res.ok) {
+      return { ok: true, status: res.status, errText: '' };
+    }
+    const errText = await res.text().catch(() => '');
+    return { ok: false, status: res.status, errText: errText.slice(0, 240) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function sendViaResend(
   cfg: ReturnType<typeof getNotificationConfig>,
   payload: NotificationPayload,
   html: string
 ): Promise<void> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
-  try {
-    const toList = [cfg.ownerEmail];
+  const toList = [cfg.ownerEmail];
+  if (cfg.companyEmail && cfg.companyEmail.toLowerCase() !== cfg.ownerEmail.toLowerCase()) {
+    toList.push(cfg.companyEmail);
+  }
+  const replyTo = payload.clientEmail || cfg.companyEmail;
+  const fallbackFrom = 'GROVIADS Notifications <onboarding@resend.dev>';
+
+  // Attempt 1: configured sender + full recipient list
+  const first = await postResendEmail(cfg.resendApiKey, {
+    from: cfg.resendFrom,
+    to: toList,
+    reply_to: replyTo,
+    subject: payload.subject,
+    text: payload.bodyText,
+    html,
+  });
+  if (first.ok) return;
+
+  // Attempt 2: If custom domain isn't verified in Resend yet (403), retry with Resend's verified onboarding sender
+  if (first.status === 403) {
+    const second = await postResendEmail(cfg.resendApiKey, {
+      from: fallbackFrom,
+      to: [cfg.ownerEmail],
+      reply_to: replyTo,
+      subject: payload.subject,
+      text: payload.bodyText,
+      html,
+    });
+    if (second.ok) return;
+
     if (cfg.companyEmail && cfg.companyEmail.toLowerCase() !== cfg.ownerEmail.toLowerCase()) {
-      toList.push(cfg.companyEmail);
-    }
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${cfg.resendApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: cfg.resendFrom,
-        to: toList,
-        reply_to: payload.clientEmail || cfg.companyEmail,
+      const third = await postResendEmail(cfg.resendApiKey, {
+        from: fallbackFrom,
+        to: [cfg.companyEmail],
+        reply_to: replyTo,
         subject: payload.subject,
         text: payload.bodyText,
         html,
-      }),
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`Resend HTTP ${res.status}: ${errText.slice(0, 180)}`);
+      });
+      if (third.ok) return;
     }
-  } finally {
-    clearTimeout(timer);
+
+    throw new Error(`Resend HTTP ${second.status}: ${second.errText}`);
   }
+
+  throw new Error(`Resend HTTP ${first.status}: ${first.errText}`);
 }
 
 async function sendViaWeb3Forms(

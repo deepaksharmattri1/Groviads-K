@@ -375,7 +375,10 @@ async function startServer() {
               typeof (h as { text?: unknown }).text === 'string'
           )
           .slice(-24)
-          .map((h) => ({ role: h.role, text: h.text.slice(0, 4000) }))
+          .map((h: { role: 'user' | 'model'; text: string }) => ({
+            role: h.role,
+            text: h.text.slice(0, 4000),
+          }))
       : [];
 
     try {

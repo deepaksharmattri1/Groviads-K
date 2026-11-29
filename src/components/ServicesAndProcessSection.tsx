@@ -26,7 +26,6 @@ interface ServicesAndProcessSectionProps {
   selectedScopeServices: string[];
   onToggleScopeService: (serviceTitle: string) => void;
   onSelectServiceForBooking: (serviceTitle: string) => void;
-  onBookWithScope: () => void;
   onEnquireWithScope: () => void;
 }
 
@@ -35,7 +34,6 @@ export function ServicesAndProcessSection({
   selectedScopeServices,
   onToggleScopeService,
   onSelectServiceForBooking,
-  onBookWithScope,
   onEnquireWithScope,
 }: ServicesAndProcessSectionProps) {
   const [selectedPillar, setSelectedPillar] = useState<'all' | PillarKey>(initialPillar);

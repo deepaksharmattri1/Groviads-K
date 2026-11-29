@@ -50,6 +50,7 @@ export function LiveChatWidget({
   const [visitorNameInput, setVisitorNameInput] = useState(clientName || '');
   const [visitorEmailInput, setVisitorEmailInput] = useState(clientEmail || '');
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
 
   useEffect(() => {
     if (clientName && !visitorNameInput) setVisitorNameInput(clientName);
@@ -88,6 +89,8 @@ export function LiveChatWidget({
     if (!clientKeys || !advisorPublicKey) return;
     try {
       const res = await fetch(`/api/e2ee/messages?threadId=${encodeURIComponent(clientId)}`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) return;
       const data = await res.json();
       if (!res.ok || !Array.isArray(data.messages)) return;
 
@@ -140,6 +143,7 @@ export function LiveChatWidget({
     e.preventDefault();
     if (!draft.trim() || !clientKeys || !advisorPublicKey) return;
     setSending(true);
+    setSendError(null);
     try {
       const envelope = await encryptMessageE2EE({
         plaintext: draft.trim(),
@@ -150,7 +154,7 @@ export function LiveChatWidget({
 
       const res = await fetch('/api/e2ee/messages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           threadId: clientId,
           clientId,
@@ -163,7 +167,11 @@ export function LiveChatWidget({
       if (res.ok) {
         setDraft('');
         await loadAndDecryptMessages();
+      } else {
+        setSendError('Could not deliver message right now. Please use the Project Enquiry Form.');
       }
+    } catch {
+      setSendError('Live chat is offline. Please use the Project Enquiry Form.');
     } finally {
       setSending(false);
     }
@@ -304,6 +312,27 @@ export function LiveChatWidget({
           </div>
 
           {/* Composer */}
+          {!advisorPublicKey && (
+            <div className="px-3.5 py-2 bg-amber-50 border-t border-amber-200 text-[11px] text-amber-900">
+              Live encrypted relay is offline on this host. Please{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenChange(false);
+                  onOpenEnquiry();
+                }}
+                className="font-semibold underline cursor-pointer"
+              >
+                submit your enquiry here
+              </button>
+              .
+            </div>
+          )}
+          {sendError && (
+            <div className="px-3.5 py-2 bg-red-50 border-t border-red-200 text-[11px] text-red-800">
+              {sendError}
+            </div>
+          )}
           <form
             onSubmit={handleSend}
             className="p-3 bg-white border-t border-slate-200 flex items-center gap-2"

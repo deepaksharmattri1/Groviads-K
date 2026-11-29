@@ -58,8 +58,13 @@ export default function App() {
 
   useEffect(() => {
     fetch(`/api/bootstrap?clientId=${encodeURIComponent(clientId)}`)
-      .then((res) => res.json())
+      .then((res) => {
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) return null;
+        return res.json();
+      })
       .then((data) => {
+        if (!data) return;
         if (data.advisorPublicKey) setAdvisorPublicKey(data.advisorPublicKey);
         if (data.advisorFingerprint) setAdvisorFingerprint(data.advisorFingerprint);
         if (data.mapsApiKey) setMapsApiKey(data.mapsApiKey);
@@ -170,7 +175,6 @@ export default function App() {
                   selectedScopeServices={selectedScopeServices}
                   onToggleScopeService={handleToggleScopeService}
                   onSelectServiceForBooking={(title) => handleOpenEnquiry(title)}
-                  onBookWithScope={() => handleOpenEnquiry()}
                   onEnquireWithScope={() => handleOpenEnquiry()}
                 />
               )}
@@ -195,6 +199,7 @@ export default function App() {
                   preselectedService={preselectedService}
                   selectedScopeServices={selectedScopeServices}
                   mapsApiKey={mapsApiKey}
+                  onClearScope={() => setSelectedScopeServices([])}
                   onLeadSubmitted={(lead) => {
                     setVisitor((prev) =>
                       prev

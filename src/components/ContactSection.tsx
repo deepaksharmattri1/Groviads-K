@@ -1,4 +1,4 @@
-import { Bot, CheckCircle2, Clock, Lock, Mail, Send } from 'lucide-react';
+import { Bot, CheckCircle2, Clock, Lock, Mail, Send, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { COMPANY_INFO, COUNTRIES, SERVICE_CATEGORIES } from '../data/groviadsProfile';
 import { validateLeadForm } from '../utils/validation';
@@ -14,7 +14,7 @@ interface SubmittedEnquiryReceipt {
   challenges: string;
   notifiedTo: string;
   submittedAt: string;
-  deliveryMode: 'server' | 'offline_fallback';
+  emailDeliveryState: 'sent' | 'activation_sent' | 'manual_backup';
 }
 
 interface ContactSectionProps {
@@ -23,18 +23,56 @@ interface ContactSectionProps {
   selectedScopeServices: string[];
   mapsApiKey?: string;
   onLeadSubmitted: (lead: { name: string; email: string; serviceInterest: string }) => void;
+  onClearScope?: () => void;
   onOpenChat: () => void;
   onOpenAiHub?: () => void;
 }
 
 const RECENT_ENQUIRIES_KEY = 'groviads_recent_enquiries_v1';
 
+/** Always extracts a safe display string so React never receives a raw object as a child (Error #31). */
+function safeErrorText(value: unknown, fallback: string): string {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed || fallback;
+  }
+  if (value && typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    if (typeof obj.message === 'string' && obj.message.trim()) {
+      return obj.message.trim();
+    }
+    if (typeof obj.error === 'string' && obj.error.trim()) {
+      return obj.error.trim();
+    }
+    if (obj.error && typeof obj.error === 'object') {
+      const nested = obj.error as Record<string, unknown>;
+      if (typeof nested.message === 'string' && nested.message.trim()) {
+        return nested.message.trim();
+      }
+    }
+  }
+  return fallback;
+}
+
+function sanitizeFieldErrors(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const msg = safeErrorText(v, '');
+    if (msg) result[k] = msg;
+  }
+  return result;
+}
+
 function loadRecentEnquiries(): SubmittedEnquiryReceipt[] {
   try {
     const raw = localStorage.getItem(RECENT_ENQUIRIES_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, 5) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is SubmittedEnquiryReceipt => Boolean(item && typeof item.leadId === 'string'))
+      .slice(0, 5);
   } catch {
     return [];
   }
@@ -48,7 +86,7 @@ function saveRecentEnquiry(receipt: SubmittedEnquiryReceipt): SubmittedEnquiryRe
   try {
     localStorage.setItem(RECENT_ENQUIRIES_KEY, JSON.stringify(next));
   } catch {
-    // ignore storage quota error
+    // ignore storage quota errors
   }
   return next;
 }
@@ -57,8 +95,8 @@ function buildMailtoHref(receipt: SubmittedEnquiryReceipt): string {
   const subject = `[GROVIADS Enquiry ${receipt.leadId}] ${receipt.name} — ${receipt.serviceInterest}`;
   const body = [
     `Reference ID: ${receipt.leadId}`,
-    `Name: ${receipt.name}`,
-    `Email: ${receipt.email}`,
+    `Full Name: ${receipt.name}`,
+    `Email Address: ${receipt.email}`,
     `Country: ${receipt.country}`,
     `Phone / WhatsApp: ${receipt.phone}`,
     `Service of Interest: ${receipt.serviceInterest}`,
@@ -69,18 +107,87 @@ function buildMailtoHref(receipt: SubmittedEnquiryReceipt): string {
   return `mailto:${COMPANY_INFO.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs = 10000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function forwardEnquiryViaFormSubmit(payload: {
+  leadId: string;
+  name: string;
+  email: string;
+  country: string;
+  phone: string;
+  serviceInterest: string;
+  challenges: string;
+}): Promise<'sent' | 'activation_sent' | 'manual_backup'> {
+  try {
+    const res = await fetchWithTimeout(
+      `https://formsubmit.co/ajax/${encodeURIComponent(COMPANY_INFO.email)}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          'Reference ID': payload.leadId,
+          'Full Name': payload.name,
+          'Client Email': payload.email,
+          Country: payload.country,
+          'Phone / WhatsApp': payload.phone,
+          'Service of Interest': payload.serviceInterest,
+          'Business Challenges & Goals': payload.challenges,
+          _subject: `[GROVIADS New Enquiry] ${payload.name} — ${payload.serviceInterest}`,
+          _replyto: payload.email,
+          _template: 'table',
+          _captcha: 'false',
+        }),
+      },
+      9000
+    );
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return res.ok ? 'sent' : 'manual_backup';
+    }
+
+    const data = (await res.json()) as { success?: boolean | string; message?: string };
+    const msgLower = typeof data.message === 'string' ? data.message.toLowerCase() : '';
+    if (msgLower.includes('activat')) {
+      return 'activation_sent';
+    }
+    if (res.ok && (data.success === true || data.success === 'true')) {
+      return 'sent';
+    }
+    return 'manual_backup';
+  } catch {
+    return 'manual_backup';
+  }
+}
+
 export function ContactSection({
   clientId,
   preselectedService,
   selectedScopeServices,
   mapsApiKey,
   onLeadSubmitted,
+  onClearScope,
   onOpenChat,
   onOpenAiHub,
 }: ContactSectionProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [country, setCountry] = useState('United States');
+  const [country, setCountry] = useState('India');
   const [phone, setPhone] = useState('');
   const [serviceInterest, setServiceInterest] = useState(SERVICE_CATEGORIES[0].title);
   const [challenges, setChallenges] = useState('');
@@ -96,23 +203,27 @@ export function ContactSection({
   const formTopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (preselectedService) {
-      const matched = SERVICE_CATEGORIES.find((s) => s.title === preselectedService);
-      if (matched) {
-        setServiceInterest(matched.title);
-      } else if (!challenges.trim()) {
-        setChallenges(`Project focus: ${preselectedService}. `);
-      }
+    if (!preselectedService) return;
+    const matched = SERVICE_CATEGORIES.find((s) => s.title === preselectedService);
+    if (matched) {
+      setServiceInterest(matched.title);
+    } else {
+      setChallenges((prev) =>
+        prev.trim() ? prev : `Project focus: ${preselectedService}. `
+      );
     }
   }, [preselectedService]);
 
   useEffect(() => {
-    if (selectedScopeServices.length > 0) {
-      const matched = SERVICE_CATEGORIES.find((s) => s.title === selectedScopeServices[0]);
-      if (matched) setServiceInterest(matched.title);
-      if (selectedScopeServices.length > 1 && !challenges.trim()) {
-        setChallenges(`Interested in combined scope: ${selectedScopeServices.join(', ')}. `);
-      }
+    if (selectedScopeServices.length === 0) return;
+    const matched = SERVICE_CATEGORIES.find((s) => s.title === selectedScopeServices[0]);
+    if (matched) setServiceInterest(matched.title);
+    if (selectedScopeServices.length > 1) {
+      setChallenges((prev) =>
+        prev.trim()
+          ? prev
+          : `Interested in combined scope: ${selectedScopeServices.join(', ')}. `
+      );
     }
   }, [selectedScopeServices]);
 
@@ -167,8 +278,18 @@ export function ContactSection({
     });
   };
 
+  const handleClearRecent = () => {
+    setRecentEnquiries([]);
+    try {
+      localStorage.removeItem(RECENT_ENQUIRIES_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setFormBannerError(null);
 
     const payload = {
@@ -191,65 +312,98 @@ export function ContactSection({
     setErrors({});
     setSubmitting(true);
 
+    let leadId = `ld_${Date.now().toString(36)}`;
+    let submittedAt = new Date().toISOString();
+    let serverEmailSent = false;
+
     try {
-      const res = await fetch('/api/leads', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          clientId,
-          ...payload,
-        }),
-      });
+      // Step 1: Attempt primary backend persistence & server-side email dispatch
+      try {
+        const res = await fetchWithTimeout(
+          '/api/leads',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              clientId,
+              ...payload,
+            }),
+          },
+          10000
+        );
 
-      const contentType = res.headers.get('content-type') || '';
-      const isJson = contentType.includes('application/json');
+        const contentType = res.headers.get('content-type') || '';
+        const isJson = contentType.includes('application/json');
 
-      if (isJson) {
-        const data = await res.json();
-        if (!res.ok) {
-          if (data.errors) {
-            setErrors(data.errors);
-            focusFirstErrorField(data.errors);
+        if (isJson) {
+          const data = (await res.json()) as Record<string, unknown>;
+
+          // Only treat HTTP 400 with field validation errors as a user input error
+          if (res.status === 400) {
+            const fieldErrs = sanitizeFieldErrors(data.errors);
+            if (Object.keys(fieldErrs).length > 0) {
+              setErrors(fieldErrs);
+              focusFirstErrorField(fieldErrs);
+            }
+            setFormBannerError(
+              safeErrorText(
+                data.error ?? data,
+                'Please verify your enquiry details and try again.'
+              )
+            );
+            return;
           }
-          setFormBannerError(
-            data.error || 'Could not submit your enquiry. Please verify your details and try again.'
-          );
-          return;
-        }
 
-        finalizeReceipt({
-          leadId: data.lead?.id || `ld_${Date.now().toString(36)}`,
-          name: data.lead?.name || payload.name,
-          email: data.lead?.email || payload.email,
-          country: data.lead?.country || payload.country,
-          phone: data.lead?.phone || payload.phone,
-          serviceInterest: data.lead?.service_interest || payload.serviceInterest,
-          challenges: data.lead?.challenges || payload.challenges,
-          notifiedTo: data.notification?.recipient || COMPANY_INFO.ownerNotificationEmail,
-          submittedAt: data.lead?.created_at || new Date().toISOString(),
-          deliveryMode: 'server',
-        });
-        return;
+          if (res.status === 429) {
+            setFormBannerError(
+              safeErrorText(
+                data.error ?? data,
+                'Too many enquiries submitted recently. Please wait a few minutes and try again.'
+              )
+            );
+            return;
+          }
+
+          if (res.ok && data.lead && typeof data.lead === 'object') {
+            const leadObj = data.lead as Record<string, unknown>;
+            if (typeof leadObj.id === 'string' && leadObj.id) leadId = leadObj.id;
+            if (typeof leadObj.created_at === 'string' && leadObj.created_at) {
+              submittedAt = leadObj.created_at;
+            }
+            const notif =
+              data.notification && typeof data.notification === 'object'
+                ? (data.notification as Record<string, unknown>)
+                : null;
+            if (notif?.deliveryStatus === 'sent') {
+              serverEmailSent = true;
+            }
+          }
+          // Note: For 404 / 405 / 5xx edge-router JSON errors (e.g. static site hosting returning { error: { code, message } }),
+          // fall through cleanly to Step 2 so the client's enquiry is still emailed directly to deepakss7321@gmail.com!
+        }
+      } catch {
+        // Network error or timeout contacting /api/leads — proceed to Step 2 email bridge
       }
 
-      // Static hosting fallback (when /api/leads is not backed by the Express server)
+      // Step 2: If server-side email wasn't dispatched (static host or SMTP/Resend not configured yet),
+      // forward the client's full enquiry directly to deepakss7321@gmail.com via FormSubmit AJAX.
+      let emailDeliveryState: 'sent' | 'activation_sent' | 'manual_backup' = 'sent';
+      if (!serverEmailSent) {
+        emailDeliveryState = await forwardEnquiryViaFormSubmit({
+          leadId,
+          ...payload,
+        });
+      }
+
       finalizeReceipt({
-        leadId: `ld_local_${Date.now().toString(36)}`,
+        leadId,
         ...payload,
         notifiedTo: COMPANY_INFO.email,
-        submittedAt: new Date().toISOString(),
-        deliveryMode: 'offline_fallback',
-      });
-    } catch {
-      finalizeReceipt({
-        leadId: `ld_local_${Date.now().toString(36)}`,
-        ...payload,
-        notifiedTo: COMPANY_INFO.email,
-        submittedAt: new Date().toISOString(),
-        deliveryMode: 'offline_fallback',
+        submittedAt,
+        emailDeliveryState,
       });
     } finally {
       setSubmitting(false);
@@ -274,7 +428,8 @@ export function ContactSection({
               </h1>
               <p className="text-sm sm:text-base text-slate-300 mt-4 leading-relaxed">
                 Submit your project details directly—no account or registration required. Every
-                enquiry is stored securely and receives a direct advisory response within 24 hours.
+                enquiry is sent directly to our advisory desk and receives a response within 24
+                hours.
               </p>
             </div>
             <button
@@ -300,7 +455,13 @@ export function ContactSection({
                   <div>
                     <p className="text-sm font-semibold text-[#0B1215]">Direct Advisory Contact</p>
                     <p className="text-xs text-slate-600 mt-0.5">
-                      {COMPANY_INFO.email} · Advisory follow-up {COMPANY_INFO.followUpSla.toLowerCase()}
+                      <a
+                        href={`mailto:${COMPANY_INFO.email}`}
+                        className="text-[#1D4ED8] font-medium hover:underline"
+                      >
+                        {COMPANY_INFO.email}
+                      </a>{' '}
+                      · Advisory follow-up {COMPANY_INFO.followUpSla.toLowerCase()}
                     </p>
                   </div>
                 </div>
@@ -342,9 +503,14 @@ export function ContactSection({
                       <Clock className="w-3.5 h-3.5 text-[#1D4ED8]" />
                       Your Recent Enquiries
                     </p>
-                    <span className="text-[11px] font-mono text-slate-500">
-                      {recentEnquiries.length} recorded
-                    </span>
+                    <button
+                      type="button"
+                      onClick={handleClearRecent}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Clear
+                    </button>
                   </div>
                   <div className="space-y-2.5">
                     {recentEnquiries.map((item) => (
@@ -373,40 +539,88 @@ export function ContactSection({
             {/* Right Enquiry Form Column */}
             <div className="lg:col-span-7" ref={formTopRef}>
               <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8">
+                {selectedScopeServices.length > 0 && (
+                  <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 flex items-start justify-between gap-3">
+                    <div className="text-xs text-slate-700 leading-relaxed">
+                      <span className="font-semibold text-[#0B1215]">Shortlisted Scope:</span>{' '}
+                      {selectedScopeServices.join(' · ')}
+                    </div>
+                    {onClearScope && (
+                      <button
+                        type="button"
+                        onClick={onClearScope}
+                        aria-label="Clear shortlisted services"
+                        className="text-slate-500 hover:text-[#0B1215] shrink-0 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {submittedConfirmation && (
                   <div
                     role="status"
                     className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-slate-800"
                   >
-                    <div className="flex items-start gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-                      <div className="space-y-1.5">
-                        <p className="font-semibold text-emerald-950">
-                          Thank you, {submittedConfirmation.name}. Your enquiry (
-                          <span className="font-mono">{submittedConfirmation.leadId}</span>) has
-                          been received.
-                        </p>
-                        <p className="text-xs text-emerald-900 leading-relaxed">
-                          Service requested:{' '}
-                          <span className="font-semibold">
-                            {submittedConfirmation.serviceInterest}
-                          </span>
-                          . The GROVIADS team will contact you at{' '}
-                          <span className="font-semibold">{submittedConfirmation.email}</span>{' '}
-                          within 24 hours.
-                        </p>
-                        {submittedConfirmation.deliveryMode === 'offline_fallback' && (
-                          <div className="pt-1">
-                            <a
-                              href={buildMailtoHref(submittedConfirmation)}
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] underline underline-offset-4 hover:text-[#1E40AF]"
-                            >
-                              <Mail className="w-3.5 h-3.5" />
-                              Also send a copy directly via email to {COMPANY_INFO.email} →
-                            </a>
-                          </div>
-                        )}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                        <div className="space-y-1.5">
+                          <p className="font-semibold text-emerald-950">
+                            Thank you, {submittedConfirmation.name}. Your enquiry (
+                            <span className="font-mono">{submittedConfirmation.leadId}</span>) has
+                            been submitted.
+                          </p>
+                          <p className="text-xs text-emerald-900 leading-relaxed">
+                            Service requested:{' '}
+                            <span className="font-semibold">
+                              {submittedConfirmation.serviceInterest}
+                            </span>
+                            . The GROVIADS team will contact you at{' '}
+                            <span className="font-semibold">{submittedConfirmation.email}</span>{' '}
+                            within 24 hours.
+                          </p>
+                          {submittedConfirmation.emailDeliveryState === 'sent' && (
+                            <p className="text-xs text-emerald-800">
+                              Confirmation dispatched to{' '}
+                              <span className="font-semibold">
+                                {submittedConfirmation.notifiedTo}
+                              </span>
+                              .
+                            </p>
+                          )}
+                          {submittedConfirmation.emailDeliveryState === 'activation_sent' && (
+                            <p className="text-xs text-emerald-800">
+                              Your enquiry has been queued for{' '}
+                              <span className="font-semibold">
+                                {submittedConfirmation.notifiedTo}
+                              </span>
+                              . Site owner: check your inbox once to approve the FormSubmit
+                              activation link so all future enquiries arrive automatically.
+                            </p>
+                          )}
+                          {submittedConfirmation.emailDeliveryState === 'manual_backup' && (
+                            <div className="pt-1">
+                              <a
+                                href={buildMailtoHref(submittedConfirmation)}
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] underline underline-offset-4 hover:text-[#1E40AF]"
+                              >
+                                <Mail className="w-3.5 h-3.5" />
+                                Send a direct email copy to {COMPANY_INFO.email} →
+                              </a>
+                            </div>
+                          )}
+                        </div>
                       </div>
+                      <button
+                        type="button"
+                        aria-label="Dismiss confirmation"
+                        onClick={() => setSubmittedConfirmation(null)}
+                        className="text-emerald-700 hover:text-emerald-950 shrink-0 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 )}
@@ -434,12 +648,14 @@ export function ContactSection({
                         name="name"
                         type="text"
                         autoComplete="name"
+                        maxLength={120}
                         value={name}
                         onChange={(e) => {
                           setName(e.target.value);
                           clearFieldError('name');
                         }}
                         aria-invalid={Boolean(errors.name)}
+                        aria-describedby={errors.name ? 'lead-name-error' : undefined}
                         placeholder="e.g. Rohan Sharma"
                         className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none ${
                           errors.name
@@ -447,7 +663,11 @@ export function ContactSection({
                             : 'border-slate-300 focus:border-[#1D4ED8]'
                         }`}
                       />
-                      {errors.name && <p className="text-xs text-red-600 mt-1">{errors.name}</p>}
+                      {errors.name && (
+                        <p id="lead-name-error" className="text-xs text-red-600 mt-1">
+                          {errors.name}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -462,12 +682,14 @@ export function ContactSection({
                         name="email"
                         type="email"
                         autoComplete="email"
+                        maxLength={180}
                         value={email}
                         onChange={(e) => {
                           setEmail(e.target.value);
                           clearFieldError('email');
                         }}
                         aria-invalid={Boolean(errors.email)}
+                        aria-describedby={errors.email ? 'lead-email-error' : undefined}
                         placeholder="you@company.com"
                         className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none ${
                           errors.email
@@ -475,7 +697,11 @@ export function ContactSection({
                             : 'border-slate-300 focus:border-[#1D4ED8]'
                         }`}
                       />
-                      {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
+                      {errors.email && (
+                        <p id="lead-email-error" className="text-xs text-red-600 mt-1">
+                          {errors.email}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -496,6 +722,7 @@ export function ContactSection({
                           clearFieldError('country');
                         }}
                         aria-invalid={Boolean(errors.country)}
+                        aria-describedby={errors.country ? 'lead-country-error' : undefined}
                         className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none ${
                           errors.country
                             ? 'border-red-400 focus:border-red-600'
@@ -509,7 +736,9 @@ export function ContactSection({
                         ))}
                       </select>
                       {errors.country && (
-                        <p className="text-xs text-red-600 mt-1">{errors.country}</p>
+                        <p id="lead-country-error" className="text-xs text-red-600 mt-1">
+                          {errors.country}
+                        </p>
                       )}
                     </div>
 
@@ -525,20 +754,26 @@ export function ContactSection({
                         name="phone"
                         type="tel"
                         autoComplete="tel"
+                        maxLength={40}
                         value={phone}
                         onChange={(e) => {
                           setPhone(e.target.value);
                           clearFieldError('phone');
                         }}
                         aria-invalid={Boolean(errors.phone)}
-                        placeholder="+1 415 555 0199"
+                        aria-describedby={errors.phone ? 'lead-phone-error' : undefined}
+                        placeholder="+91 98765 43210"
                         className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none ${
                           errors.phone
                             ? 'border-red-400 focus:border-red-600'
                             : 'border-slate-300 focus:border-[#1D4ED8]'
                         }`}
                       />
-                      {errors.phone && <p className="text-xs text-red-600 mt-1">{errors.phone}</p>}
+                      {errors.phone && (
+                        <p id="lead-phone-error" className="text-xs text-red-600 mt-1">
+                          {errors.phone}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -558,6 +793,7 @@ export function ContactSection({
                         clearFieldError('serviceInterest');
                       }}
                       aria-invalid={Boolean(errors.serviceInterest)}
+                      aria-describedby={errors.serviceInterest ? 'lead-service-error' : undefined}
                       className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none ${
                         errors.serviceInterest
                           ? 'border-red-400 focus:border-red-600'
@@ -571,27 +807,36 @@ export function ContactSection({
                       ))}
                     </select>
                     {errors.serviceInterest && (
-                      <p className="text-xs text-red-600 mt-1">{errors.serviceInterest}</p>
+                      <p id="lead-service-error" className="text-xs text-red-600 mt-1">
+                        {errors.serviceInterest}
+                      </p>
                     )}
                   </div>
 
                   <div>
-                    <label
-                      htmlFor="lead-challenges"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
-                    >
-                      Business Challenges &amp; Goals *
-                    </label>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <label
+                        htmlFor="lead-challenges"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Business Challenges &amp; Goals *
+                      </label>
+                      <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                        {challenges.trim().length} / 2000
+                      </span>
+                    </div>
                     <textarea
                       id="lead-challenges"
                       name="challenges"
                       rows={4}
+                      maxLength={2000}
                       value={challenges}
                       onChange={(e) => {
                         setChallenges(e.target.value);
                         clearFieldError('challenges');
                       }}
                       aria-invalid={Boolean(errors.challenges)}
+                      aria-describedby={errors.challenges ? 'lead-challenges-error' : undefined}
                       placeholder="Briefly describe what you want to achieve, current bottlenecks, and ideal timeline..."
                       className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none ${
                         errors.challenges
@@ -600,13 +845,15 @@ export function ContactSection({
                       }`}
                     />
                     {errors.challenges && (
-                      <p className="text-xs text-red-600 mt-1">{errors.challenges}</p>
+                      <p id="lead-challenges-error" className="text-xs text-red-600 mt-1">
+                        {errors.challenges}
+                      </p>
                     )}
                   </div>
 
                   <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <p className="text-xs text-slate-500">
-                      Protected storage · 24-hour advisory response SLA
+                      Direct inbox delivery · 24-hour advisory response SLA
                     </p>
                     <button
                       type="submit"

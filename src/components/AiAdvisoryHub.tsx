@@ -39,19 +39,33 @@ interface AiAdvisoryHubProps {
   onOpenEnquiry: () => void;
 }
 
+function safeErrorString(value: unknown, fallback: string): string {
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  if (value && typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    if (typeof obj.message === 'string' && obj.message.trim()) return obj.message.trim();
+    if (typeof obj.error === 'string' && obj.error.trim()) return obj.error.trim();
+    if (obj.error && typeof obj.error === 'object') {
+      const nested = obj.error as Record<string, unknown>;
+      if (typeof nested.message === 'string' && nested.message.trim()) return nested.message.trim();
+    }
+  }
+  return fallback;
+}
+
 export function AiAdvisoryHub({ mapsApiKey, onOpenEnquiry }: AiAdvisoryHubProps) {
   const [mode, setMode] = useState<HubMode>('chat');
 
   // Multi-turn Chat state
   const [rolePreset, setRolePreset] = useState<RolePreset>('strategist');
-  const [chatModel, setChatModel] = useState<ChatModel>('gemini-4-hydrogen');
+  const [chatModel, setChatModel] = useState<ChatModel>('gemini-3.1-flash-lite');
   const [thinkingDepth, setThinkingDepth] = useState<'low' | 'high'>('low');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       role: 'model',
       text: 'Welcome to the GROVIADS AI Advisory Studio. Choose an advisor role above and ask anything about digital marketing, SEO, custom software architecture, BI analytics, or automation.',
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-3.1-flash-lite',
     },
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -115,9 +129,14 @@ export function AiAdvisoryHub({ mapsApiKey, onOpenEnquiry }: AiAdvisoryHubProps)
           thinkingDepth,
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setChatError('AI advisory service is currently unavailable on this host.');
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.error || 'Could not generate response.');
+        setChatError(safeErrorString(data.error ?? data, 'Could not generate response.'));
         return;
       }
       setChatMessages((prev) => [
@@ -125,8 +144,8 @@ export function AiAdvisoryHub({ mapsApiKey, onOpenEnquiry }: AiAdvisoryHubProps)
         {
           id: `m_${Date.now()}`,
           role: 'model',
-          text: data.text || '(No response text returned)',
-          model: data.model,
+          text: typeof data.text === 'string' && data.text ? data.text : '(No response text returned)',
+          model: typeof data.model === 'string' ? data.model : chatModel,
         },
       ]);
     } catch {
@@ -148,14 +167,19 @@ export function AiAdvisoryHub({ mapsApiKey, onOpenEnquiry }: AiAdvisoryHubProps)
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setSearchError('Search grounding service is currently unavailable on this host.');
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
-        setSearchError(data.error || 'Search grounding request failed.');
+        setSearchError(safeErrorString(data.error ?? data, 'Search grounding request failed.'));
         return;
       }
       setSearchResult({
         prompt,
-        text: data.text || '',
+        text: typeof data.text === 'string' ? data.text : '',
         sources: Array.isArray(data.sources) ? data.sources : [],
       });
     } catch {
@@ -199,14 +223,19 @@ export function AiAdvisoryHub({ mapsApiKey, onOpenEnquiry }: AiAdvisoryHubProps)
           ...(mapsCoords ? { latitude: mapsCoords.lat, longitude: mapsCoords.lng } : {}),
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setMapsError('Maps grounding service is currently unavailable on this host.');
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
-        setMapsError(data.error || 'Maps grounding request failed.');
+        setMapsError(safeErrorString(data.error ?? data, 'Maps grounding request failed.'));
         return;
       }
       setMapsResult({
         prompt,
-        text: data.text || '',
+        text: typeof data.text === 'string' ? data.text : '',
         places: Array.isArray(data.places) ? data.places : [],
       });
     } catch {
