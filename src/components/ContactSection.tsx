@@ -132,7 +132,7 @@ async function forwardEnquiryViaFormSubmit(payload: {
 }): Promise<'sent' | 'activation_sent' | 'manual_backup'> {
   try {
     const res = await fetchWithTimeout(
-      `https://formsubmit.co/ajax/${encodeURIComponent(COMPANY_INFO.email)}`,
+      `https://formsubmit.co/ajax/${COMPANY_INFO.email}`,
       {
         method: 'POST',
         headers: {
@@ -140,20 +140,20 @@ async function forwardEnquiryViaFormSubmit(payload: {
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          'Reference ID': payload.leadId,
-          'Full Name': payload.name,
-          'Client Email': payload.email,
-          Country: payload.country,
-          'Phone / WhatsApp': payload.phone,
-          'Service of Interest': payload.serviceInterest,
-          'Business Challenges & Goals': payload.challenges,
+          name: payload.name,
+          email: payload.email,
+          phone: payload.phone,
+          country: payload.country,
+          service: payload.serviceInterest,
+          message: payload.challenges,
+          reference_id: payload.leadId,
           _subject: `[GROVIADS New Enquiry] ${payload.name} — ${payload.serviceInterest}`,
           _replyto: payload.email,
           _template: 'table',
           _captcha: 'false',
         }),
       },
-      9000
+      10000
     );
 
     const contentType = res.headers.get('content-type') || '';
@@ -377,7 +377,12 @@ export function ContactSection({
               data.notification && typeof data.notification === 'object'
                 ? (data.notification as Record<string, unknown>)
                 : null;
-            if (notif?.deliveryStatus === 'sent') {
+            const notifRecipient =
+              typeof notif?.recipient === 'string' ? notif.recipient.trim().toLowerCase() : '';
+            if (
+              notif?.deliveryStatus === 'sent' &&
+              notifRecipient === COMPANY_INFO.email.toLowerCase()
+            ) {
               serverEmailSent = true;
             }
           }

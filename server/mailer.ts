@@ -83,9 +83,11 @@ function buildHtmlEmail(payload: NotificationPayload, companyEmail: string): str
 </html>`;
 }
 
+const PRIMARY_CONTACT_EMAIL = 'deepakss7321@gmail.com';
+
 export function getNotificationConfig() {
-  const ownerEmail = process.env.NOTIFICATION_EMAIL?.trim() || 'deepakss7321@gmail.com';
-  const companyEmail = process.env.COMPANY_EMAIL?.trim() || 'deepakss7321@gmail.com';
+  const ownerEmail = PRIMARY_CONTACT_EMAIL;
+  const companyEmail = PRIMARY_CONTACT_EMAIL;
 
   const resendApiKey = process.env.RESEND_API_KEY?.trim() || '';
   const resendFrom =
