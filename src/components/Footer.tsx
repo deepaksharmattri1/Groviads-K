@@ -57,12 +57,14 @@ export function Footer({ onNavigate }: FooterProps) {
               Website: <span className="text-white font-medium">{COMPANY_INFO.website}</span>
             </p>
             <p>
-              Advisory Email:{' '}
+              For more enquiries, send a WhatsApp message to{' '}
               <a
-                href={`mailto:${COMPANY_INFO.email}`}
-                className="text-white hover:text-[#60A5FA] underline underline-offset-2"
+                href={COMPANY_INFO.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-white hover:text-[#60A5FA] underline underline-offset-2 whitespace-nowrap"
               >
-                {COMPANY_INFO.email}
+                {COMPANY_INFO.whatsappNumber}
               </a>
             </p>
             <p>Market Coverage: {COMPANY_INFO.market}</p>

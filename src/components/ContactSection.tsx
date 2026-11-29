@@ -1,4 +1,4 @@
-import { Bot, CheckCircle2, Clock, Lock, Mail, Send, Trash2, X } from 'lucide-react';
+import { Bot, CheckCircle2, Clock, Lock, MessageCircle, Send, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { COMPANY_INFO, COUNTRIES, SERVICE_CATEGORIES } from '../data/groviadsProfile';
 import { validateLeadForm } from '../utils/validation';
@@ -91,20 +91,17 @@ function saveRecentEnquiry(receipt: SubmittedEnquiryReceipt): SubmittedEnquiryRe
   return next;
 }
 
-function buildMailtoHref(receipt: SubmittedEnquiryReceipt): string {
-  const subject = `[GROVIADS Enquiry ${receipt.leadId}] ${receipt.name} — ${receipt.serviceInterest}`;
-  const body = [
-    `Reference ID: ${receipt.leadId}`,
-    `Full Name: ${receipt.name}`,
-    `Email Address: ${receipt.email}`,
+function buildWhatsAppHref(receipt: SubmittedEnquiryReceipt): string {
+  const message = [
+    `Hello GROVIADS, I just submitted a project enquiry (${receipt.leadId}).`,
+    `Name: ${receipt.name}`,
+    `Email: ${receipt.email}`,
     `Country: ${receipt.country}`,
     `Phone / WhatsApp: ${receipt.phone}`,
-    `Service of Interest: ${receipt.serviceInterest}`,
-    ``,
-    `Business Challenges & Goals:`,
-    receipt.challenges,
+    `Service: ${receipt.serviceInterest}`,
+    `Details: ${receipt.challenges}`,
   ].join('\n');
-  return `mailto:${COMPANY_INFO.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `${COMPANY_INFO.whatsappHref}?text=${encodeURIComponent(message)}`;
 }
 
 async function fetchWithTimeout(
@@ -153,15 +150,17 @@ async function forwardEnquiryViaFormSubmit(payload: {
           _captcha: 'false',
         }),
       },
-      10000
+      45000
     );
 
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
+    const rawText = await res.text().catch(() => '');
+    let data: { success?: boolean | string; message?: string } = {};
+    try {
+      data = JSON.parse(rawText) as { success?: boolean | string; message?: string };
+    } catch {
       return res.ok ? 'sent' : 'manual_backup';
     }
 
-    const data = (await res.json()) as { success?: boolean | string; message?: string };
     const msgLower = typeof data.message === 'string' ? data.message.toLowerCase() : '';
     if (msgLower.includes('activat')) {
       return 'activation_sent';
@@ -314,7 +313,8 @@ export function ContactSection({
 
     let leadId = `ld_${Date.now().toString(36)}`;
     let submittedAt = new Date().toISOString();
-    let serverEmailSent = false;
+    let serverEmailHandled = false;
+    let emailDeliveryState: 'sent' | 'activation_sent' | 'manual_backup' = 'sent';
 
     try {
       // Step 1: Attempt primary backend persistence & server-side email dispatch
@@ -380,10 +380,11 @@ export function ContactSection({
             const notifRecipient =
               typeof notif?.recipient === 'string' ? notif.recipient.trim().toLowerCase() : '';
             if (
-              notif?.deliveryStatus === 'sent' &&
-              notifRecipient === COMPANY_INFO.email.toLowerCase()
+              notifRecipient === COMPANY_INFO.email.toLowerCase() &&
+              notif?.deliveryStatus === 'sent'
             ) {
-              serverEmailSent = true;
+              serverEmailHandled = true;
+              emailDeliveryState = 'sent';
             }
           }
           // Note: For 404 / 405 / 5xx edge-router JSON errors (e.g. static site hosting returning { error: { code, message } }),
@@ -393,10 +394,9 @@ export function ContactSection({
         // Network error or timeout contacting /api/leads — proceed to Step 2 email bridge
       }
 
-      // Step 2: If server-side email wasn't dispatched (static host or SMTP/Resend not configured yet),
+      // Step 2: If server-side email wasn't dispatched (static host or server mail failure),
       // forward the client's full enquiry directly to deepakss7321@gmail.com via FormSubmit AJAX.
-      let emailDeliveryState: 'sent' | 'activation_sent' | 'manual_backup' = 'sent';
-      if (!serverEmailSent) {
+      if (!serverEmailHandled) {
         emailDeliveryState = await forwardEnquiryViaFormSubmit({
           leadId,
           ...payload,
@@ -456,15 +456,18 @@ export function ContactSection({
             <div className="lg:col-span-5">
               <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-5 mb-6">
                 <div className="flex items-start gap-3">
-                  <Mail className="w-5 h-5 text-[#1D4ED8] shrink-0 mt-0.5" />
+                  <MessageCircle className="w-5 h-5 text-[#1D4ED8] shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-semibold text-[#0B1215]">Direct Advisory Contact</p>
-                    <p className="text-xs text-slate-600 mt-0.5">
+                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                      For more enquiries, send a WhatsApp message to{' '}
                       <a
-                        href={`mailto:${COMPANY_INFO.email}`}
-                        className="text-[#1D4ED8] font-medium hover:underline"
+                        href={COMPANY_INFO.whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#1D4ED8] font-medium hover:underline whitespace-nowrap"
                       >
-                        {COMPANY_INFO.email}
+                        {COMPANY_INFO.whatsappNumber}
                       </a>{' '}
                       · Advisory follow-up {COMPANY_INFO.followUpSla.toLowerCase()}
                     </p>
@@ -586,33 +589,31 @@ export function ContactSection({
                             <span className="font-semibold">{submittedConfirmation.email}</span>{' '}
                             within 24 hours.
                           </p>
-                          {submittedConfirmation.emailDeliveryState === 'sent' && (
+                          {submittedConfirmation.emailDeliveryState !== 'manual_backup' && (
                             <p className="text-xs text-emerald-800">
-                              Confirmation dispatched to{' '}
-                              <span className="font-semibold">
-                                {submittedConfirmation.notifiedTo}
-                              </span>
+                              For more enquiries, send a WhatsApp message to{' '}
+                              <a
+                                href={COMPANY_INFO.whatsappHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-semibold underline underline-offset-2 hover:text-emerald-950 whitespace-nowrap"
+                              >
+                                {COMPANY_INFO.whatsappNumber}
+                              </a>
                               .
-                            </p>
-                          )}
-                          {submittedConfirmation.emailDeliveryState === 'activation_sent' && (
-                            <p className="text-xs text-emerald-800">
-                              Your enquiry has been queued for{' '}
-                              <span className="font-semibold">
-                                {submittedConfirmation.notifiedTo}
-                              </span>
-                              . Site owner: check your inbox once to approve the FormSubmit
-                              activation link so all future enquiries arrive automatically.
                             </p>
                           )}
                           {submittedConfirmation.emailDeliveryState === 'manual_backup' && (
                             <div className="pt-1">
                               <a
-                                href={buildMailtoHref(submittedConfirmation)}
+                                href={buildWhatsAppHref(submittedConfirmation)}
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] underline underline-offset-4 hover:text-[#1E40AF]"
                               >
-                                <Mail className="w-3.5 h-3.5" />
-                                Send a direct email copy to {COMPANY_INFO.email} →
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                For more enquiries, send a WhatsApp message to{' '}
+                                {COMPANY_INFO.whatsappNumber} →
                               </a>
                             </div>
                           )}

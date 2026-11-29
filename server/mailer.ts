@@ -202,7 +202,9 @@ async function sendViaResend(
   if (first.ok) return;
 
   // Attempt 2: If custom domain isn't verified in Resend yet (403), retry with Resend's verified onboarding sender
-  if (first.status === 403) {
+  const alreadyUsingOnboarding =
+    cfg.resendFrom.toLowerCase().includes('onboarding@resend.dev') && toList.length === 1;
+  if (first.status === 403 && !alreadyUsingOnboarding) {
     const second = await postResendEmail(cfg.resendApiKey, {
       from: fallbackFrom,
       to: [cfg.ownerEmail],
@@ -320,14 +322,14 @@ export async function dispatchOwnerNotification(payload: NotificationPayload) {
   const id = `ntf_${crypto.randomBytes(6).toString('hex')}`;
   const createdAt = new Date().toISOString();
 
-  let deliveryMode: 'resend' | 'web3forms' | 'smtp' | 'outbox_log' = 'outbox_log';
-  let deliveryStatus: 'sent' | 'queued_outbox' | 'failed' = 'queued_outbox';
+  let deliveryMode: 'resend' | 'web3forms' | 'smtp' | 'formsubmit' | 'outbox_log' = 'outbox_log';
+  let deliveryStatus: 'sent' | 'activation_sent' | 'queued_outbox' | 'failed' = 'queued_outbox';
   let errorMessage: string | null = null;
 
   const html = buildHtmlEmail(payload, cfg.companyEmail);
 
   const channels: Array<{
-    name: 'resend' | 'web3forms' | 'smtp';
+    name: 'resend' | 'smtp' | 'web3forms';
     enabled: boolean;
     send: () => Promise<void>;
   }> = [
@@ -337,14 +339,14 @@ export async function dispatchOwnerNotification(payload: NotificationPayload) {
       send: () => sendViaResend(cfg, payload, html),
     },
     {
-      name: 'web3forms',
-      enabled: cfg.web3FormsConfigured,
-      send: () => sendViaWeb3Forms(cfg, payload),
-    },
-    {
       name: 'smtp',
       enabled: cfg.smtpConfigured,
       send: () => sendViaSmtp(cfg, payload, html),
+    },
+    {
+      name: 'web3forms',
+      enabled: cfg.web3FormsConfigured,
+      send: () => sendViaWeb3Forms(cfg, payload),
     },
   ];
 

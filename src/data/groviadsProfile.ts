@@ -47,6 +47,8 @@ export const COMPANY_INFO = {
   website: 'groviads.com',
   email: 'deepakss7321@gmail.com',
   ownerNotificationEmail: 'deepakss7321@gmail.com',
+  whatsappNumber: '+919289917204',
+  whatsappHref: 'https://wa.me/919289917204',
   market: 'Worldwide',
   followUpSla: 'Within 24 hours',
   vision:
