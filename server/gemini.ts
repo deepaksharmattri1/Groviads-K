@@ -15,7 +15,7 @@ const ROLE_INSTRUCTIONS: Record<ChatRolePreset, string> = {
   analyst:
     'You are the Business Intelligence & Analytics Lead at GROVIADS. Help businesses design executive KPI trees, attribution pipelines, reporting cadence, and experimentation frameworks.',
   concierge:
-    'You are the GROVIADS Client Concierge. Answer concisely about GROVIADS services (Digital Marketing, Software Engineering, Business Intelligence, AI Automation), free 30-minute discovery consultations, and how to submit a project scope.',
+    'You are the GROVIADS Client Concierge. Answer concisely about GROVIADS services (Digital Marketing, Software Engineering, Business Intelligence, AI Automation) and guide prospective clients to submit their project goals via the GROVIADS Project Enquiry Form (/contact) for a 24-hour advisory response.',
 };
 
 function getAiClient(): GoogleGenAI {
@@ -33,6 +33,18 @@ function getAiClient(): GoogleGenAI {
       },
     },
   });
+}
+
+function isRetryableQuotaOrLoadError(error: unknown): boolean {
+  const raw = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return (
+    raw.includes('resource_exhausted') ||
+    raw.includes('429') ||
+    raw.includes('unavailable') ||
+    raw.includes('503') ||
+    raw.includes('overloaded') ||
+    raw.includes('high demand')
+  );
 }
 
 export function normalizeGeminiError(error: unknown): { status: number; message: string } {
@@ -64,14 +76,14 @@ export function normalizeGeminiError(error: unknown): { status: number; message:
     return {
       status: 429,
       message:
-        'Gemini API rate limit or quota reached. Please wait a moment or check your quota in Settings > Secrets.',
+        'AI request rate limit reached right now. Please wait a few seconds and try again.',
     };
   }
   if (lower.includes('unavailable') || lower.includes('503') || lower.includes('high demand') || lower.includes('overloaded')) {
     return {
       status: 503,
       message:
-        'This Gemini model is currently experiencing high demand. Please retry in a few seconds or switch to gemini-3.1-flash-lite.',
+        'The AI model is experiencing high demand right now. Please retry in a few seconds.',
     };
   }
   if (lower.includes('not_found') || lower.includes('404')) {
@@ -106,32 +118,39 @@ export async function runMultiTurnChat(params: {
   const systemInstruction =
     ROLE_INSTRUCTIONS[params.rolePreset] || ROLE_INSTRUCTIONS.strategist;
 
-  const config: Record<string, unknown> = {
-    systemInstruction,
-  };
-
-  if (params.model === 'gemini-4-hydrogen') {
-    config.thinkingConfig = {
-      thinkingLevel:
-        params.thinkingDepth === 'high' ? ThinkingLevel.HIGH : ThinkingLevel.LOW,
+  const invoke = async (model: FreeChatModel) => {
+    const config: Record<string, unknown> = {
+      systemInstruction,
     };
-  }
-
-  const chat = ai.chats.create({
-    model: params.model,
-    history: formattedHistory,
-    config,
-  });
-
-  const response = await chat.sendMessage({
-    message: params.message,
-  });
-
-  return {
-    text: response.text ?? '',
-    model: params.model,
-    rolePreset: params.rolePreset,
+    if (model === 'gemini-4-hydrogen') {
+      config.thinkingConfig = {
+        thinkingLevel:
+          params.thinkingDepth === 'high' ? ThinkingLevel.HIGH : ThinkingLevel.LOW,
+      };
+    }
+    const chat = ai.chats.create({
+      model,
+      history: formattedHistory,
+      config,
+    });
+    const response = await chat.sendMessage({
+      message: params.message,
+    });
+    return {
+      text: response.text ?? '',
+      model,
+      rolePreset: params.rolePreset,
+    };
   };
+
+  try {
+    return await invoke(params.model);
+  } catch (err) {
+    if (params.model === 'gemini-4-hydrogen' && isRetryableQuotaOrLoadError(err)) {
+      return await invoke('gemini-3.1-flash-lite');
+    }
+    throw err;
+  }
 }
 
 export interface GroundedWebSource {
@@ -144,15 +163,28 @@ export async function runSearchGroundedQuery(prompt: string): Promise<{
   sources: GroundedWebSource[];
 }> {
   const ai = getAiClient();
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: prompt,
-    config: {
-      systemInstruction:
-        'You are a market intelligence researcher for GROVIADS. Use Google Search grounding to answer with up-to-date facts, concise executive bullets, and clear takeaways.',
-      tools: [{ googleSearch: {} }],
-    },
-  });
+
+  const invoke = (model: FreeChatModel) =>
+    ai.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
+        systemInstruction:
+          'You are a market intelligence researcher for GROVIADS. Use Google Search grounding to answer with up-to-date facts, concise executive bullets, and clear takeaways.',
+        tools: [{ googleSearch: {} }],
+      },
+    });
+
+  let response;
+  try {
+    response = await invoke('gemini-4-hydrogen');
+  } catch (err) {
+    if (isRetryableQuotaOrLoadError(err)) {
+      response = await invoke('gemini-3.1-flash-lite');
+    } else {
+      throw err;
+    }
+  }
 
   const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
   const seen = new Set<string>();
@@ -196,27 +228,39 @@ export async function runMapsGroundedQuery(params: {
     typeof params.longitude === 'number' &&
     Number.isFinite(params.longitude);
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: params.prompt,
-    config: {
-      systemInstruction:
-        'You are a location strategy advisor for GROVIADS. Use Google Maps grounding to provide accurate local market insights and place recommendations. Format output in clean Markdown.',
-      tools: [{ googleMaps: {} }],
-      ...(hasCoords
-        ? {
-            toolConfig: {
-              retrievalConfig: {
-                latLng: {
-                  latitude: params.latitude!,
-                  longitude: params.longitude!,
+  const invoke = (model: FreeChatModel) =>
+    ai.models.generateContent({
+      model,
+      contents: params.prompt,
+      config: {
+        systemInstruction:
+          'You are a location strategy advisor for GROVIADS. Use Google Maps grounding to provide accurate local market insights and place recommendations. Format output in clean Markdown.',
+        tools: [{ googleMaps: {} }],
+        ...(hasCoords
+          ? {
+              toolConfig: {
+                retrievalConfig: {
+                  latLng: {
+                    latitude: params.latitude!,
+                    longitude: params.longitude!,
+                  },
                 },
               },
-            },
-          }
-        : {}),
-    },
-  });
+            }
+          : {}),
+      },
+    });
+
+  let response;
+  try {
+    response = await invoke('gemini-4-hydrogen');
+  } catch (err) {
+    if (isRetryableQuotaOrLoadError(err)) {
+      response = await invoke('gemini-3.1-flash-lite');
+    } else {
+      throw err;
+    }
+  }
 
   const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
   const seen = new Set<string>();
