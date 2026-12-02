@@ -10,6 +10,12 @@ import { PortfolioSection } from './components/PortfolioSection';
 import { ServicesAndProcessSection } from './components/ServicesAndProcessSection';
 import type { PillarKey } from './data/groviadsProfile';
 import type { VisitorProfile } from './types';
+import {
+  initGoogleAnalytics,
+  trackAnalyticsEvent,
+  trackLeadSubmission,
+  trackPageView,
+} from './utils/analytics';
 import { getPageMeta, parseAppRoute, type AppRoute } from './utils/routing';
 
 const CLIENT_ID_STORAGE_KEY = 'groviads_visitor_client_id_v1';
@@ -43,6 +49,7 @@ export default function App() {
   const [chatOpen, setChatOpen] = useState(false);
 
   const trackEvent = (eventType: string, section: string, label: string) => {
+    trackAnalyticsEvent(eventType, { section, label });
     fetch('/api/analytics/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -51,6 +58,7 @@ export default function App() {
   };
 
   useEffect(() => {
+    initGoogleAnalytics();
     const onQuotaExceeded = () => setMapsQuotaExceeded(true);
     window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
     return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
@@ -68,16 +76,27 @@ export default function App() {
         if (data.advisorPublicKey) setAdvisorPublicKey(data.advisorPublicKey);
         if (data.advisorFingerprint) setAdvisorFingerprint(data.advisorFingerprint);
         if (data.mapsApiKey) setMapsApiKey(data.mapsApiKey);
+        if (data.gaMeasurementId) initGoogleAnalytics(data.gaMeasurementId);
         if (data.visitor) setVisitor(data.visitor);
       })
       .catch(() => {});
 
-    trackEvent('page_view', getPageMeta(currentRoute).section, `Loaded ${currentRoute}`);
+    fetch('/api/analytics/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clientId,
+        eventType: 'page_view',
+        section: getPageMeta(currentRoute).section,
+        label: `Loaded ${currentRoute}`,
+      }),
+    }).catch(() => {});
   }, [clientId]);
 
   useEffect(() => {
     const meta = getPageMeta(currentRoute);
     document.title = meta.title;
+    trackPageView(currentRoute, meta.title);
   }, [currentRoute]);
 
   useEffect(() => {
@@ -118,11 +137,15 @@ export default function App() {
   };
 
   const handleToggleScopeService = (serviceTitle: string) => {
-    setSelectedScopeServices((prev) =>
-      prev.includes(serviceTitle)
-        ? prev.filter((item) => item !== serviceTitle)
-        : [...prev, serviceTitle]
-    );
+    setSelectedScopeServices((prev) => {
+      const exists = prev.includes(serviceTitle);
+      trackAnalyticsEvent('select_content', {
+        content_type: 'service_scope',
+        item_id: serviceTitle,
+        action: exists ? 'remove' : 'add',
+      });
+      return exists ? prev.filter((item) => item !== serviceTitle) : [...prev, serviceTitle];
+    });
   };
 
   return (
@@ -201,6 +224,7 @@ export default function App() {
                   mapsApiKey={mapsApiKey}
                   onClearScope={() => setSelectedScopeServices([])}
                   onLeadSubmitted={(lead) => {
+                    trackLeadSubmission(lead.serviceInterest);
                     setVisitor((prev) =>
                       prev
                         ? { ...prev, name: lead.name, email: lead.email }
@@ -216,7 +240,10 @@ export default function App() {
                           }
                     );
                   }}
-                  onOpenChat={() => setChatOpen(true)}
+                  onOpenChat={() => {
+                    trackAnalyticsEvent('live_chat_open', { source: 'contact_header' });
+                    setChatOpen(true);
+                  }}
                   onOpenAiHub={() => navigate('/ai-hub')}
                 />
               )}
@@ -233,7 +260,10 @@ export default function App() {
           advisorPublicKey={advisorPublicKey}
           advisorFingerprint={advisorFingerprint}
           open={chatOpen}
-          onOpenChange={setChatOpen}
+          onOpenChange={(nextOpen) => {
+            if (nextOpen) trackAnalyticsEvent('live_chat_open', { source: 'floating_widget' });
+            setChatOpen(nextOpen);
+          }}
           onOpenEnquiry={() => handleOpenEnquiry()}
         />
       </div>

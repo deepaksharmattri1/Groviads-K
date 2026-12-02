@@ -1,6 +1,7 @@
 import { Bot, CheckCircle2, Clock, Lock, MessageCircle, Send, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { COMPANY_INFO, COUNTRIES, SERVICE_CATEGORIES } from '../data/groviadsProfile';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { validateLeadForm } from '../utils/validation';
 import { GlobalPresenceMap } from './GlobalPresenceMap';
 
@@ -479,6 +480,9 @@ export function ContactSection({
                         href={COMPANY_INFO.whatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() =>
+                          trackAnalyticsEvent('whatsapp_enquiry_click', { location: 'contact_card' })
+                        }
                         className="text-[#0F766E] font-semibold hover:underline whitespace-nowrap"
                       >
                         {COMPANY_INFO.whatsappNumber}

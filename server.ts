@@ -93,6 +93,11 @@ async function startServer() {
     const cfg = getNotificationConfig();
     const mapsApiKey =
       process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
+    const gaMeasurementId = (
+      process.env.VITE_GA_MEASUREMENT_ID ||
+      process.env.GA_MEASUREMENT_ID ||
+      ''
+    ).trim();
     res.json({
       advisorPublicKey: advisorRow ? JSON.parse(advisorRow.public_key_jwk) : null,
       advisorFingerprint: advisorRow?.fingerprint || null,
@@ -100,6 +105,7 @@ async function startServer() {
       notificationTarget: cfg.companyEmail,
       emailDeliveryConfigured: cfg.serverEmailConfigured,
       mapsApiKey,
+      gaMeasurementId,
     });
   });
 

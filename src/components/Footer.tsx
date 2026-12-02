@@ -1,4 +1,5 @@
 import { COMPANY_INFO } from '../data/groviadsProfile';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import type { AppRoute } from '../utils/routing';
 
 interface FooterProps {
@@ -62,6 +63,7 @@ export function Footer({ onNavigate }: FooterProps) {
                 href={COMPANY_INFO.whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackAnalyticsEvent('whatsapp_enquiry_click', { location: 'footer' })}
                 className="text-white hover:text-[#7C9BFF] underline underline-offset-4 decoration-[#7C9BFF]/60 whitespace-nowrap font-medium transition-colors"
               >
                 {COMPANY_INFO.whatsappNumber}
