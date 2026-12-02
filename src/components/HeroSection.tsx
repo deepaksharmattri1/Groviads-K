@@ -4,7 +4,7 @@ import {
   Bot,
   CheckCircle2,
   Layers,
-  Mail,
+  MessageCircle,
   Send,
   ShieldCheck,
 } from 'lucide-react';
@@ -31,140 +31,219 @@ interface HeroSectionProps {
   onOpenEnquiry: (serviceTitle?: string) => void;
 }
 
+const HERO_STUDIO_IMAGE = '/src/assets/images/hero_studio_architecture_1796193785849.jpg';
+
+const PILLAR_STYLES: Record<
+  PillarKey,
+  {
+    accentText: string;
+    activeTab: string;
+    softBg: string;
+    softBorder: string;
+    darkHoverBorder: string;
+    indexColor: string;
+  }
+> = {
+  growth: {
+    accentText: 'text-[#EA580C]',
+    activeTab: 'bg-[#EA580C] text-white',
+    softBg: 'bg-[#FFF7ED]',
+    softBorder: 'border-[#FED7AA]',
+    darkHoverBorder: 'hover:border-[#FB923C]/60',
+    indexColor: 'text-[#FB923C]',
+  },
+  technology: {
+    accentText: 'text-[#2B4EFF]',
+    activeTab: 'bg-[#2B4EFF] text-white',
+    softBg: 'bg-[#EEF2FF]',
+    softBorder: 'border-[#C7D2FE]',
+    darkHoverBorder: 'hover:border-[#7C9BFF]/60',
+    indexColor: 'text-[#7C9BFF]',
+  },
+  intelligence: {
+    accentText: 'text-[#0D9488]',
+    activeTab: 'bg-[#0D9488] text-white',
+    softBg: 'bg-[#F0FDFA]',
+    softBorder: 'border-[#99F6E4]',
+    darkHoverBorder: 'hover:border-[#2DD4BF]/60',
+    indexColor: 'text-[#2DD4BF]',
+  },
+};
+
 export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionProps) {
   const [selectedPillar, setSelectedPillar] = useState<PillarKey>('technology');
   const [comparisonMode, setComparisonMode] = useState<'unified' | 'siloed'>('unified');
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const activePillarInfo = PILLARS.find((p) => p.key === selectedPillar) || PILLARS[0];
   const pillarServices = SERVICE_CATEGORIES.filter((s) => s.pillar === selectedPillar);
+  const activeStyle = PILLAR_STYLES[selectedPillar];
 
   return (
     <div>
-      {/* Direct Global Enquiry Invitation Bar */}
-      <div className="bg-[#070C0E] text-white border-b border-white/10">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm">
-          <p className="text-slate-300">
-            {visitor?.name ? (
-              <>
-                Welcome back, {visitor.name}. Share your project goals anytime and receive a
-                tailored response within 24 hours.
-              </>
-            ) : (
-              <>
-                Global Business Growth &amp; Technology Partner — Tell us your goals and receive a
-                tailored response within 24 hours.
-              </>
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() => onOpenEnquiry()}
-            className="inline-flex items-center gap-1.5 font-semibold text-[#60A5FA] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+      {/* Band 1: Bright Multi-Color Editorial Hero + Full-Width Architectural Showcase */}
+      <section className="relative overflow-hidden bg-[#FAFBFD] border-b border-[#E2E7F0]">
+        {/* Soft Multi-Color Studio Atmosphere */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-32 -left-24 w-[480px] h-[480px] rounded-full opacity-[0.14] blur-3xl"
+          style={{ background: 'radial-gradient(circle, #F97316 0%, transparent 70%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-[560px] h-[420px] rounded-full opacity-[0.12] blur-3xl"
+          style={{ background: 'radial-gradient(circle, #2B4EFF 0%, transparent 70%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-10 -right-24 w-[460px] h-[460px] rounded-full opacity-[0.13] blur-3xl"
+          style={{ background: 'radial-gradient(circle, #0D9488 0%, transparent 70%)' }}
+        />
+
+        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-8 pt-10 pb-14 lg:pt-14 lg:pb-20">
+          {/* Editorial Top Statement Row */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end mb-10 lg:mb-12"
           >
-            Send Project Enquiry
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
+            <div className="lg:col-span-7">
+              <p className="text-xs sm:text-sm font-medium text-slate-600 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-semibold text-[#EA580C]">Growth</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-[#2B4EFF]">Engineering</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-[#0D9488]">AI &amp; Intelligence</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {visitor?.name ? `Welcome back, ${visitor.name}` : 'Worldwide Delivery'}
+                </span>
+              </p>
 
-      {/* Creative Dark Obsidian Architectural Hero + Live Topology */}
-      <section className="bg-[#0B1215] text-white border-b border-slate-800 relative overflow-hidden">
-        {/* Subtle Precision Architectural Backdrop */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.22]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(96, 165, 250, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(96, 165, 250, 0.14) 1px, transparent 1px)',
-            backgroundSize: '56px 56px',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 w-[560px] h-[560px] rounded-full opacity-25 blur-3xl"
-          style={{
-            background: 'radial-gradient(circle, rgba(29, 78, 216, 0.55) 0%, transparent 70%)',
-          }}
-        />
+              <h1
+                className="font-display font-extrabold tracking-tight text-[#090B10] leading-[1.03]"
+                style={{
+                  fontSize: 'clamp(2.4rem, 4.7vw, 4.15rem)',
+                  textWrap: 'balance',
+                }}
+              >
+                Your Ideas. Our Expertise.{' '}
+                <span className="bg-gradient-to-r from-[#EA580C] via-[#2B4EFF] to-[#0D9488] bg-clip-text text-transparent">
+                  Bigger Growth.
+                </span>
+              </h1>
+            </div>
 
-        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-8 pt-12 pb-12 lg:pt-16 lg:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            {/* Left Column: Core Proposition */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 flex flex-col justify-between"
-            >
-              <div>
-                <p className="text-xs sm:text-sm font-mono text-[#60A5FA] tracking-wide mb-4">
-                  {COMPANY_INFO.positioning} · Worldwide Delivery
-                </p>
+            <div className="lg:col-span-5 flex flex-col justify-end">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
+                GROVIADS brings performance marketing, custom web and mobile software, business
+                intelligence, and AI automation into one accountable partner—engineered for
+                startups, scaling companies, and enterprises worldwide.
+              </p>
 
-                <h1
-                  className="font-display font-bold tracking-tight text-white leading-[1.06] mb-6 max-w-xl"
-                  style={{
-                    fontSize: 'clamp(2.25rem, 4.1vw, 3.85rem)',
-                    textWrap: 'balance',
-                  }}
+              <div className="flex flex-wrap items-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenEnquiry()}
+                  className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-[#2B4EFF] hover:bg-[#1E3CE0] text-white font-semibold text-sm sm:text-base shadow-sm transition-all duration-150 hover:-translate-y-[1px] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#090B10]"
                 >
-                  Your Ideas. Our Expertise. Bigger Growth.
-                </h1>
-
-                <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl mb-8">
-                  GROVIADS connects search demand, custom software engineering, business
-                  intelligence, and AI automation into one coherent operating system—built for
-                  startups, scaling companies, and enterprises worldwide.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-4 mb-10">
-                  <button
-                    type="button"
-                    onClick={() => onOpenEnquiry()}
-                    className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-[#1D4ED8] hover:bg-[#2563EB] text-white font-semibold text-sm sm:text-base transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                  >
-                    <Send className="w-4 h-4" />
-                    Send Project Enquiry
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/services')}
-                    className="inline-flex items-center gap-2 px-5 py-3.5 rounded-lg border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-sm sm:text-base transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Explore All 9 Services
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
+                  <Send className="w-4 h-4" />
+                  Send Project Enquiry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/ai-hub')}
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-lg border border-[#D4DAE8] bg-white hover:border-[#0D9488] hover:text-[#0D9488] text-[#090B10] font-semibold text-sm sm:text-base transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Bot className="w-4 h-4 text-[#0D9488]" />
+                  Open AI Hub
+                </button>
               </div>
+            </div>
+          </motion.div>
 
-              <div className="pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-300">
-                <span className="inline-flex items-center gap-1.5 text-white font-medium">
-                  <ShieldCheck className="w-4 h-4 text-[#60A5FA] shrink-0" />
-                  Problem-first scoping
-                </span>
-                <span className="sm:border-l sm:border-white/10 sm:pl-4">
-                  Written scope before build
-                </span>
-                <span className="sm:border-l sm:border-white/10 sm:pl-4">
-                  E2EE protected advisory
-                </span>
-              </div>
-            </motion.div>
-
-            {/* Right Column: Interactive Animated System Topology + Pillar Switcher */}
+          {/* Architectural Showcase Split: Studio Photography + Multi-Color Interactive Topology */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Left Showcase Frame: Bespoke Twilight Studio Photo + Crisp Proof Strip */}
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 flex"
+              transition={{ duration: 0.35, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-5 flex"
             >
-              <div className="w-full rounded-xl bg-[#111B20] text-white p-5 sm:p-6 flex flex-col justify-between border border-white/10">
+              <div className="relative w-full min-h-[340px] lg:min-h-full rounded-2xl overflow-hidden bg-[#090B10] border border-[#E2E7F0] flex flex-col justify-end">
+                {!heroImgFailed ? (
+                  <img
+                    src={HERO_STUDIO_IMAGE}
+                    alt="GROVIADS international digital strategy and software engineering studio at dusk"
+                    referrerPolicy="no-referrer"
+                    onError={() => setHeroImgFailed(true)}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(135deg, #090B10 0%, #172145 50%, #0C2B2A 100%)',
+                    }}
+                  />
+                )}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#090B10]/95 via-[#090B10]/45 to-[#090B10]/15"
+                />
+
+                <div className="relative p-6 sm:p-7 text-white space-y-5">
+                  <div>
+                    <p className="text-xs font-mono text-[#FDBA74] mb-1.5">
+                      Global Advisory &amp; Build Studio
+                    </p>
+                    <p className="font-display text-xl sm:text-2xl font-bold leading-snug max-w-sm">
+                      Strategy, engineering, and analytics aligned from day one.
+                    </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-white/15 grid grid-cols-3 gap-4">
+                    <div>
+                      <p className="font-display text-xl font-bold text-[#FDBA74] tabular-nums">
+                        9 Lines
+                      </p>
+                      <p className="text-[11px] text-slate-300 mt-0.5">Core divisions</p>
+                    </div>
+                    <div>
+                      <p className="font-display text-xl font-bold text-[#93C5FD] tabular-nums">
+                        24 Hrs
+                      </p>
+                      <p className="text-[11px] text-slate-300 mt-0.5">Response target</p>
+                    </div>
+                    <div>
+                      <p className="font-display text-xl font-bold text-[#5EEAD4] tabular-nums">
+                        AES-256
+                      </p>
+                      <p className="text-[11px] text-slate-300 mt-0.5">E2EE advisory</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Right Showcase Frame: Interactive Multi-Color Topology & Live Pillar Switcher */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-7 flex"
+            >
+              <div className="w-full rounded-2xl bg-[#11141D] text-white p-5 sm:p-6 flex flex-col justify-between border border-[#1E2433]">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <div
                       role="tablist"
                       aria-label="Preview service pillar"
-                      className="grid grid-cols-3 gap-1 p-1 bg-[#070C0E] rounded-lg border border-white/10 w-full sm:w-auto"
+                      className="grid grid-cols-3 gap-1 p-1 bg-[#090B10] rounded-lg border border-white/10 w-full sm:w-auto"
                     >
                       {PILLARS.map((pillar) => {
                         const active = selectedPillar === pillar.key;
@@ -181,9 +260,9 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
                             role="tab"
                             aria-selected={active}
                             onClick={() => setSelectedPillar(pillar.key)}
-                            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                               active
-                                ? 'bg-[#1D4ED8] text-white'
+                                ? PILLAR_STYLES[pillar.key].activeTab
                                 : 'text-slate-300 hover:text-white hover:bg-white/5'
                             }`}
                           >
@@ -196,20 +275,18 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
                     <button
                       type="button"
                       onClick={() => onNavigate('/services', { pillar: selectedPillar })}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#60A5FA] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      Inspect {activePillarInfo.title}
+                      Explore {activePillarInfo.title}
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  {/* Interactive Animated Topology SVG */}
                   <HeroSystemTopology
                     activePillar={selectedPillar}
                     onSelectPillar={setSelectedPillar}
                   />
 
-                  {/* Morphing Divisions Preview */}
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={selectedPillar}
@@ -234,10 +311,12 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
                             type="button"
                             onClick={() => onOpenEnquiry(svc.title)}
                             aria-label={`Send enquiry for ${svc.title}`}
-                            className="text-left rounded-lg bg-[#070C0E] hover:bg-[#15232B] border border-white/10 hover:border-[#60A5FA]/50 p-3 transition-colors cursor-pointer group flex flex-col justify-between"
+                            className={`text-left rounded-xl bg-[#090B10] hover:bg-[#171C2B] border border-white/10 ${activeStyle.darkHoverBorder} p-3.5 transition-colors cursor-pointer group flex flex-col justify-between`}
                           >
-                            <div className="flex items-center justify-between gap-1 mb-1">
-                              <span className="text-[11px] font-mono text-[#60A5FA] tabular-nums">
+                            <div className="flex items-center justify-between gap-1 mb-1.5">
+                              <span
+                                className={`text-[11px] font-mono font-semibold tabular-nums ${activeStyle.indexColor}`}
+                              >
                                 {svc.index}
                               </span>
                               <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
@@ -255,63 +334,125 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
             </motion.div>
           </div>
 
-          {/* Full-Width 4-Column Operational Baseline Strip */}
-          <div className="mt-12 pt-8 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div>
-              <p className="font-display text-2xl font-bold text-white tabular-nums">9 Lines</p>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Connected digital marketing, software engineering, BI &amp; automation capabilities
-              </p>
-            </div>
-            <div>
-              <p className="font-display text-2xl font-bold text-white tabular-nums">24 Hours</p>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Target advisory follow-up across all global time zones after every project enquiry
-              </p>
-            </div>
-            <div>
-              <p className="font-display text-2xl font-bold text-[#60A5FA] tabular-nums">
-                Direct Enquiry
-              </p>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Structured project assessment with a tailored written scope before any build
-              </p>
-            </div>
-            <div>
-              <p className="font-display text-2xl font-bold text-white tabular-nums">AES-256</p>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Browser-level ECDH P-256 + AES-GCM encrypted messaging with zero server plaintext
-              </p>
-            </div>
+          {/* Clean Unboxed Trust Row */}
+          <div className="mt-8 pt-6 border-t border-[#E2E7F0] flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-slate-600">
+            <span className="inline-flex items-center gap-2 font-medium text-[#090B10]">
+              <ShieldCheck className="w-4 h-4 text-[#0D9488] shrink-0" />
+              Problem-first scoping · Written deliverables before build · E2EE advisory desk
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('/services')}
+              className="inline-flex items-center gap-1.5 font-semibold text-[#2B4EFF] hover:text-[#1E3CE0] whitespace-nowrap cursor-pointer"
+            >
+              Browse All 9 Service Divisions
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </section>
 
-      {/* Band 2: Interactive Siloed vs Unified Comparison */}
-      <section className="py-16 lg:py-20 bg-white border-b border-slate-200">
+      {/* Band 2: Multi-Color 3-Pillar Capability Deck (Horizontal Tinted Showcase) */}
+      <section className="py-16 lg:py-20 bg-white border-b border-[#E2E7F0]">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div className="max-w-2xl">
+              <p className="text-sm font-semibold text-[#EA580C] mb-2">
+                Three Connected Growth Pillars
+              </p>
+              <h2
+                className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[#090B10]"
+                style={{ textWrap: 'balance' }}
+              >
+                Specialized teams across demand, engineering, and AI automation
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('/services')}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#090B10] hover:text-[#2B4EFF] whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
+            >
+              Build Custom Scope
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {PILLARS.map((pillar, idx) => {
+              const style = PILLAR_STYLES[pillar.key];
+              const services = SERVICE_CATEGORIES.filter((s) => s.pillar === pillar.key);
+              return (
+                <motion.div
+                  key={pillar.key}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.25, delay: idx * 0.05 }}
+                  className={`rounded-2xl ${style.softBg} border ${style.softBorder} p-6 sm:p-7 flex flex-col justify-between`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs font-mono mb-4">
+                      <span className={`font-semibold ${style.accentText}`}>
+                        0{idx + 1} · {pillar.title}
+                      </span>
+                      <span className="text-slate-500 tabular-nums">{services.length} divisions</span>
+                    </div>
+                    <h3 className="font-display text-xl font-bold text-[#090B10] mb-2.5">
+                      {pillar.focus}
+                    </h3>
+                    <ul className="space-y-2.5 mt-5 mb-6 text-sm text-slate-700">
+                      {services.map((svc) => (
+                        <li key={svc.id} className="flex items-start gap-2.5">
+                          <span className={`font-mono text-xs font-semibold mt-0.5 ${style.accentText}`}>
+                            {svc.index}
+                          </span>
+                          <span className="font-medium text-[#090B10]">{svc.title}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/services', { pillar: pillar.key })}
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold ${style.accentText} hover:underline underline-offset-4 cursor-pointer self-start`}
+                  >
+                    Inspect {pillar.title}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Band 3: Flipped Interactive Unified vs Siloed Architecture Proof */}
+      <section className="py-16 lg:py-20 bg-[#FAFBFD] border-b border-[#E2E7F0]">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-5">
-              <p className="text-sm font-semibold text-[#1D4ED8] mb-2">
+            <div className="lg:col-span-7 order-2 lg:order-1">
+              <OperatingModelDiagram mode={comparisonMode} />
+            </div>
+
+            <div className="lg:col-span-5 order-1 lg:order-2">
+              <p className="text-sm font-semibold text-[#0D9488] mb-2">
                 Why One Partner Outperforms Fragmented Vendors
               </p>
               <h2
-                className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1215] mb-4"
+                className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#090B10] mb-4"
                 style={{ textWrap: 'balance' }}
               >
-                Align acquisition, software architecture, and analytics under a single accountable roadmap
+                Align acquisition, software architecture, and analytics under one accountable roadmap
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                Most companies lose momentum between marketing agencies that do not understand code
-                and development shops that do not understand conversion telemetry. Toggle the view to
-                compare the structural difference.
+                Companies lose momentum between ad agencies that do not ship code and dev shops
+                that ignore conversion telemetry. Toggle below to compare the structural difference.
               </p>
 
-              {/* Interactive Architecture Toggle */}
               <div
                 role="tablist"
                 aria-label="Compare operating model"
-                className="inline-flex flex-wrap p-1 bg-slate-100 rounded-lg border border-slate-200 mb-6 max-w-full"
+                className="inline-flex flex-wrap p-1 bg-[#E9EEF7] rounded-lg mb-6 max-w-full"
               >
                 <button
                   type="button"
@@ -320,8 +461,8 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
                   onClick={() => setComparisonMode('unified')}
                   className={`px-3.5 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     comparisonMode === 'unified'
-                      ? 'bg-[#0B1215] text-white'
-                      : 'text-slate-600 hover:text-[#0B1215]'
+                      ? 'bg-[#090B10] text-white'
+                      : 'text-slate-600 hover:text-[#090B10]'
                   }`}
                 >
                   Unified GROVIADS
@@ -333,8 +474,8 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
                   onClick={() => setComparisonMode('siloed')}
                   className={`px-3.5 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     comparisonMode === 'siloed'
-                      ? 'bg-[#0B1215] text-white'
-                      : 'text-slate-600 hover:text-[#0B1215]'
+                      ? 'bg-[#EA580C] text-white'
+                      : 'text-slate-600 hover:text-[#090B10]'
                   }`}
                 >
                   Siloed Vendors
@@ -345,54 +486,50 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
                 {comparisonMode === 'unified' ? (
                   <>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#0D9488] shrink-0 mt-0.5" />
                       <span>Direct tracking from paid/search click to database lead and reply.</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#2B4EFF] shrink-0 mt-0.5" />
                       <span>One written scope linking design, engineering, automation, and BI.</span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#EA580C] shrink-0 mt-0.5" />
                       <span>Automated lead triage and direct advisory response with zero dropped enquiries.</span>
                     </li>
                   </>
                 ) : (
                   <>
                     <li className="flex items-start gap-2.5 text-slate-600">
-                      <span className="font-mono text-amber-600 font-bold mt-0.5">01</span>
+                      <span className="font-mono text-[#EA580C] font-bold mt-0.5">01</span>
                       <span>Ad agencies optimize clicks while landing pages fail to convert.</span>
                     </li>
                     <li className="flex items-start gap-2.5 text-slate-600">
-                      <span className="font-mono text-amber-600 font-bold mt-0.5">02</span>
+                      <span className="font-mono text-[#EA580C] font-bold mt-0.5">02</span>
                       <span>Manual CSV exports between forms, spreadsheets, and sales teams.</span>
                     </li>
                     <li className="flex items-start gap-2.5 text-slate-600">
-                      <span className="font-mono text-amber-600 font-bold mt-0.5">03</span>
+                      <span className="font-mono text-[#EA580C] font-bold mt-0.5">03</span>
                       <span>No unified executive telemetry tying spend to pipeline outcomes.</span>
                     </li>
                   </>
                 )}
               </ul>
             </div>
-
-            <div className="lg:col-span-7">
-              <OperatingModelDiagram mode={comparisonMode} />
-            </div>
           </div>
         </div>
       </section>
 
-      {/* Band 3: Asymmetric Featured Blueprints Bento + Animated Schematics */}
-      <section className="py-16 lg:py-20 bg-[#F8FAFC] border-b border-slate-200">
+      {/* Band 4: Asymmetric Blueprints Bento + Multi-Color Action Cards */}
+      <section className="py-16 lg:py-20 bg-white border-b border-[#E2E7F0]">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[#1D4ED8] mb-2">
+              <p className="text-sm font-semibold text-[#2B4EFF] mb-2">
                 Architecture Blueprints &amp; Creative Systems
               </p>
               <h2
-                className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1215]"
+                className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#090B10]"
                 style={{ textWrap: 'balance' }}
               >
                 Explore how GROVIADS translates complex challenges into working systems
@@ -401,17 +538,17 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
             <button
               type="button"
               onClick={() => onNavigate('/portfolio')}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8] hover:text-[#1E40AF] whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#2B4EFF] hover:text-[#1E3CE0] whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
             >
               View All 6 Blueprints
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Asymmetric Bento: Marquee Featured Blueprint + Two Companion Blueprints */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-12">
             {PORTFOLIO_BLUEPRINTS.slice(0, 3).map((bp, idx) => {
               const isSpotlight = idx === 0;
+              const style = PILLAR_STYLES[bp.pillar];
               return (
                 <motion.article
                   key={bp.id}
@@ -419,7 +556,7 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.3, delay: idx * 0.05 }}
-                  className={`bg-white rounded-xl border border-slate-200 p-6 flex flex-col justify-between hover:border-[#1D4ED8]/40 transition-colors ${
+                  className={`bg-[#FAFBFD] rounded-2xl border border-[#E2E7F0] p-6 flex flex-col justify-between hover:border-slate-300 transition-colors ${
                     isSpotlight ? 'lg:col-span-6' : 'lg:col-span-3'
                   }`}
                 >
@@ -430,25 +567,25 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
                       index={idx}
                     />
                     <div className="flex items-center gap-2 text-xs text-slate-500 mb-2.5">
-                      <span className="font-semibold text-[#1D4ED8]">{bp.pillarLabel}</span>
+                      <span className={`font-semibold ${style.accentText}`}>{bp.pillarLabel}</span>
                       <span aria-hidden="true">·</span>
                       <span>{bp.industry}</span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono tabular-nums">{bp.timeline}</span>
                     </div>
-                    <h3 className="font-display text-lg font-bold text-[#0B1215] mb-2">
+                    <h3 className="font-display text-lg font-bold text-[#090B10] mb-2">
                       {bp.title}
                     </h3>
                     <p className="text-sm text-slate-600 leading-relaxed mb-4">{bp.solution}</p>
                   </div>
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <div className="pt-4 border-t border-[#E2E7F0] flex items-center justify-between gap-3">
                     <span className="text-xs font-medium text-slate-700 truncate">
                       {bp.architectureStack.slice(0, 2).join(' · ')}
                     </span>
                     <button
                       type="button"
                       onClick={() => onNavigate('/portfolio')}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B1215] hover:text-[#1D4ED8] whitespace-nowrap shrink-0 cursor-pointer"
+                      className={`inline-flex items-center gap-1 text-xs font-semibold text-[#090B10] hover:underline whitespace-nowrap shrink-0 cursor-pointer`}
                     >
                       Inspect
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -459,11 +596,11 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
             })}
           </div>
 
-          {/* 3-Card Multi-Page Quick Entry Grid */}
+          {/* Multi-Color 3-Card Quick Entry Deck */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="rounded-xl bg-[#0B1215] text-white p-6 flex flex-col justify-between border border-slate-800">
+            <div className="rounded-2xl bg-[#090B10] text-white p-6 flex flex-col justify-between border border-white/10">
               <div>
-                <Layers className="w-5 h-5 text-[#60A5FA] mb-3" />
+                <Layers className="w-5 h-5 text-[#FB923C] mb-3" />
                 <h3 className="font-display text-lg font-bold mb-1.5">
                   Interactive Scope Builder
                 </h3>
@@ -475,49 +612,49 @@ export function HeroSection({ visitor, onNavigate, onOpenEnquiry }: HeroSectionP
               <button
                 type="button"
                 onClick={() => onNavigate('/services')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#60A5FA] hover:text-white cursor-pointer self-start"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FDBA74] hover:text-white cursor-pointer self-start"
               >
                 Open Services Page
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between">
+            <div className="rounded-2xl bg-[#0B2322] text-white p-6 flex flex-col justify-between border border-[#134E4A]">
               <div>
-                <Bot className="w-5 h-5 text-[#1D4ED8] mb-3" />
-                <h3 className="font-display text-lg font-bold text-[#0B1215] mb-1.5">
+                <Bot className="w-5 h-5 text-[#2DD4BF] mb-3" />
+                <h3 className="font-display text-lg font-bold mb-1.5">
                   AI Advisory &amp; Maps Hub
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed mb-5">
-                  Scope technical architectures with our multi-turn AI advisor, verify market data
-                  with Google Search, and explore global hubs with Google Maps.
+                <p className="text-xs text-teal-100/80 leading-relaxed mb-5">
+                  Scope technical architectures with our multi-turn AI advisor, research live market
+                  benchmarks, and explore global delivery hubs.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('/ai-hub')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF] cursor-pointer self-start"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5EEAD4] hover:text-white cursor-pointer self-start"
               >
                 Open AI Advisory Hub
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between">
+            <div className="rounded-2xl bg-[#111938] text-white p-6 flex flex-col justify-between border border-[#2B4EFF]/40">
               <div>
-                <Mail className="w-5 h-5 text-[#1D4ED8] mb-3" />
-                <h3 className="font-display text-lg font-bold text-[#0B1215] mb-1.5">
-                  Project Enquiry Form
+                <MessageCircle className="w-5 h-5 text-[#7C9BFF] mb-3" />
+                <h3 className="font-display text-lg font-bold mb-1.5">
+                  Project Enquiry &amp; WhatsApp
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed mb-5">
-                  Share your business goals, technical requirements, and timeline directly—no
-                  registration needed, with a direct advisory response within 24 hours.
+                <p className="text-xs text-indigo-100/80 leading-relaxed mb-5">
+                  Share your business goals and timeline directly—no registration needed, with a
+                  24-hour advisory response or instant WhatsApp messaging.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('/contact')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF] cursor-pointer self-start"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#93C5FD] hover:text-white cursor-pointer self-start"
               >
                 Open Enquiry Form
                 <ArrowRight className="w-3.5 h-3.5" />

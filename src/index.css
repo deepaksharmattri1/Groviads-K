@@ -1,34 +1,52 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-obsidian-950: #0b1215;
-  --color-obsidian-900: #111b20;
-  --color-obsidian-800: #1b2830;
-  --color-cobalt-700: #1e40af;
-  --color-cobalt-600: #1d4ed8;
-  --color-cobalt-500: #2563eb;
-  --color-cobalt-400: #60a5fa;
+  --color-obsidian-950: #090b10;
+  --color-obsidian-900: #11141d;
+  --color-obsidian-800: #181d2a;
+  --color-canvas-50: #fafbfd;
+  --color-canvas-100: #f1f4fa;
+  --color-line-200: #e2e7f0;
+  --color-cobalt-700: #1e3ce0;
+  --color-cobalt-600: #2b4eff;
+  --color-cobalt-500: #4666ff;
+  --color-cobalt-400: #7c9bff;
+  --color-coral-600: #ea580c;
+  --color-coral-500: #f97316;
+  --color-teal-600: #0d9488;
+  --color-teal-500: #14b8a6;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #fafbfd;
+    color: #0b0e14;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background-color: #2b4eff;
+    color: #ffffff;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.prism-hairline {
+  background: linear-gradient(90deg, #f97316 0%, #2b4eff 50%, #0d9488 100%);
 }
 
 @keyframes signalFlow {

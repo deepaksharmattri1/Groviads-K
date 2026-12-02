@@ -76,13 +76,13 @@ function HubMarker({
         title={hub.label}
         onClick={onSelect}
       >
-        <Pin background="#1D4ED8" borderColor="#0B1215" glyphColor="#FFFFFF" />
+        <Pin background="#0D9488" borderColor="#090B10" glyphColor="#FFFFFF" />
       </AdvancedMarker>
       {selected && marker && (
         <InfoWindow anchor={marker} maxWidth={260} onCloseClick={onSelect}>
           <div className="p-1 text-slate-900">
-            <p className="font-bold text-xs text-[#0B1215]">{hub.label}</p>
-            <p className="text-[11px] text-[#1D4ED8] font-medium mt-0.5">
+            <p className="font-bold text-xs text-[#090B10]">{hub.label}</p>
+            <p className="text-[11px] text-[#0D9488] font-medium mt-0.5">
               {hub.region} · {hub.timezone}
             </p>
             <p className="text-[11px] text-slate-600 mt-1 leading-snug">{hub.focus}</p>
@@ -112,12 +112,12 @@ function SearchedPlaceMarker({
         title={place.name}
         onClick={onSelect}
       >
-        <Pin background="#0F172A" borderColor="#60A5FA" glyphColor="#60A5FA" />
+        <Pin background="#EA580C" borderColor="#090B10" glyphColor="#FFFFFF" />
       </AdvancedMarker>
       {selected && marker && (
         <InfoWindow anchor={marker} maxWidth={260} onCloseClick={onSelect}>
           <div className="p-1 text-slate-900">
-            <p className="font-bold text-xs text-[#0B1215]">{place.name}</p>
+            <p className="font-bold text-xs text-[#090B10]">{place.name}</p>
             {place.address && (
               <p className="text-[11px] text-slate-600 mt-0.5">{place.address}</p>
             )}
@@ -126,7 +126,7 @@ function SearchedPlaceMarker({
                 href={place.mapsUri}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] hover:underline mt-1.5"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2B4EFF] hover:underline mt-1.5"
               >
                 View on Google Maps
                 <ExternalLink className="w-3 h-3" />
@@ -229,7 +229,7 @@ function MapCanvasInner({
     loadingStatus === APILoadingStatus.AUTH_FAILURE
   ) {
     return (
-      <div className="h-[380px] w-full rounded-xl bg-[#0B1215] border border-slate-800 flex items-center justify-center p-6 text-center text-slate-300 text-sm">
+      <div className="h-[380px] w-full rounded-2xl bg-[#090B10] border border-white/10 flex items-center justify-center p-6 text-center text-slate-300 text-sm">
         Unable to load the interactive Google Map. Please check network connectivity or API key
         configuration.
       </div>
@@ -247,13 +247,13 @@ function MapCanvasInner({
             onChange={(e) => setQueryText(e.target.value)}
             placeholder="Search a city, district, or business hub via Places API (New)..."
             aria-label="Search locations via Google Maps Places"
-            className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1D4ED8]"
+            className="w-full rounded-xl border border-[#CBD5E1] bg-white pl-9 pr-3.5 py-2 text-xs sm:text-sm text-[#090B10] placeholder:text-slate-400 focus:outline-none focus:border-[#0D9488]"
           />
         </div>
         <button
           type="submit"
           disabled={searching || !placesLib}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B1215] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#090B10] hover:bg-[#0D9488] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
           Locate on Map
@@ -261,12 +261,12 @@ function MapCanvasInner({
       </form>
 
       {searchError && (
-        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2">
           {searchError}
         </p>
       )}
 
-      <div className="h-[380px] sm:h-[420px] w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+      <div className="h-[380px] sm:h-[420px] w-full rounded-2xl overflow-hidden border border-[#E2E7F0] bg-slate-100">
         <GoogleMap
           mapId="DEMO_MAP_ID"
           defaultCenter={GROVIADS_DELIVERY_HUBS[0].position}
@@ -312,14 +312,14 @@ export function GlobalPresenceMap({ apiKey }: GlobalPresenceMapProps) {
   const resolvedKey = apiKey || import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4">
+    <div className="bg-white rounded-2xl border border-[#E2E7F0] p-5 sm:p-6 space-y-4 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-[#1D4ED8] flex items-center gap-1.5">
+          <p className="text-xs font-semibold text-[#0D9488] flex items-center gap-1.5">
             <Globe2 className="w-3.5 h-3.5" />
             Google Maps Platform · Worldwide Delivery Coverage
           </p>
-          <h3 className="font-display text-lg font-bold text-[#0B1215] mt-0.5">
+          <h3 className="font-display text-lg font-bold text-[#090B10] mt-0.5">
             Interactive Global Delivery &amp; Places Explorer
           </h3>
         </div>
@@ -332,10 +332,10 @@ export function GlobalPresenceMap({ apiKey }: GlobalPresenceMapProps) {
                 key={hub.id}
                 type="button"
                 onClick={() => setSelectedHubId(hub.id)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#1D4ED8] text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-[#0D9488] text-white shadow-sm'
+                    : 'bg-[#FAFBFD] text-slate-700 border border-[#E2E7F0] hover:border-[#0D9488]/40'
                 }`}
               >
                 {hub.region.split(' / ')[0]}
@@ -346,8 +346,8 @@ export function GlobalPresenceMap({ apiKey }: GlobalPresenceMapProps) {
       </div>
 
       {!resolvedKey ? (
-        <div className="h-[320px] w-full rounded-xl bg-[#0B1215] text-slate-300 border border-slate-800 flex flex-col items-center justify-center p-6 text-center gap-2">
-          <MapPin className="w-6 h-6 text-[#60A5FA]" />
+        <div className="h-[320px] w-full rounded-2xl bg-[#090B10] text-slate-300 border border-white/10 flex flex-col items-center justify-center p-6 text-center gap-2">
+          <MapPin className="w-6 h-6 text-[#5EEAD4]" />
           <p className="text-sm font-semibold text-white">Google Maps Key Pending Runtime Reload</p>
           <p className="text-xs text-slate-400 max-w-md">
             Once the provisioned Maps API key is active in your runtime environment, this interactive

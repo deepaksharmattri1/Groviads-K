@@ -15,14 +15,14 @@ const ROLE_INSTRUCTIONS: Record<ChatRolePreset, string> = {
   analyst:
     'You are the Business Intelligence & Analytics Lead at GROVIADS. Help businesses design executive KPI trees, attribution pipelines, reporting cadence, and experimentation frameworks.',
   concierge:
-    'You are the GROVIADS Client Concierge. Answer concisely about GROVIADS services (Digital Marketing, Software Engineering, Business Intelligence, AI Automation) and guide prospective clients to submit their project goals via the GROVIADS Project Enquiry Form (/contact) for a 24-hour advisory response.',
+    'You are the GROVIADS Client Concierge. Answer concisely about GROVIADS services (Digital Marketing, Software Engineering, Business Intelligence, AI Automation) and guide prospective clients to submit their project goals via the GROVIADS Project Enquiry Form (/contact) or WhatsApp (+919289917204) for a 24-hour advisory response.',
 };
 
 function getAiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new Error(
-      'GEMINI_API_KEY is not configured. Open Settings > Secrets in AI Studio to attach your Gemini API key.'
+      'GEMINI_API_KEY is not configured. Add GEMINI_API_KEY to your server environment variables.'
     );
   }
   return new GoogleGenAI({
@@ -35,7 +35,7 @@ function getAiClient(): GoogleGenAI {
   });
 }
 
-function isRetryableQuotaOrLoadError(error: unknown): boolean {
+function isRetryableModelError(error: unknown): boolean {
   const raw = (error instanceof Error ? error.message : String(error)).toLowerCase();
   return (
     raw.includes('resource_exhausted') ||
@@ -43,14 +43,18 @@ function isRetryableQuotaOrLoadError(error: unknown): boolean {
     raw.includes('unavailable') ||
     raw.includes('503') ||
     raw.includes('overloaded') ||
-    raw.includes('high demand')
+    raw.includes('high demand') ||
+    raw.includes('not_found') ||
+    raw.includes('404')
   );
 }
 
 export function normalizeGeminiError(error: unknown): { status: number; message: string } {
   let raw = error instanceof Error ? error.message : String(error);
   try {
-    const parsed = JSON.parse(raw) as { error?: { message?: string; code?: number; status?: string } };
+    const parsed = JSON.parse(raw) as {
+      error?: { message?: string; code?: number; status?: string };
+    };
     if (parsed?.error?.message) {
       raw = `${parsed.error.code || ''} ${parsed.error.status || ''} ${parsed.error.message}`.trim();
     }
@@ -60,30 +64,31 @@ export function normalizeGeminiError(error: unknown): { status: number; message:
   const lower = raw.toLowerCase();
   if (lower.includes('api_key') || lower.includes('api key') || lower.includes('not configured')) {
     return {
-      status: 400,
-      message:
-        'Gemini API key is missing or invalid. Please check GEMINI_API_KEY in Settings > Secrets.',
+      status: 503,
+      message: 'Live AI advisor requires GEMINI_API_KEY in server environment variables.',
     };
   }
   if (lower.includes('permission_denied') || lower.includes('403')) {
     return {
       status: 403,
-      message:
-        'Gemini API permission denied. Please verify your GEMINI_API_KEY in Settings > Secrets.',
+      message: 'Gemini API permission denied. Please verify GEMINI_API_KEY.',
     };
   }
   if (lower.includes('resource_exhausted') || lower.includes('429')) {
     return {
       status: 429,
-      message:
-        'AI request rate limit reached right now. Please wait a few seconds and try again.',
+      message: 'AI request rate limit reached right now. Please wait a few seconds and try again.',
     };
   }
-  if (lower.includes('unavailable') || lower.includes('503') || lower.includes('high demand') || lower.includes('overloaded')) {
+  if (
+    lower.includes('unavailable') ||
+    lower.includes('503') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded')
+  ) {
     return {
       status: 503,
-      message:
-        'The AI model is experiencing high demand right now. Please retry in a few seconds.',
+      message: 'The AI model is experiencing high demand right now. Please retry in a few seconds.',
     };
   }
   if (lower.includes('not_found') || lower.includes('404')) {
@@ -143,11 +148,14 @@ export async function runMultiTurnChat(params: {
     };
   };
 
+  const fallbackModel: FreeChatModel =
+    params.model === 'gemini-4-hydrogen' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen';
+
   try {
     return await invoke(params.model);
   } catch (err) {
-    if (params.model === 'gemini-4-hydrogen' && isRetryableQuotaOrLoadError(err)) {
-      return await invoke('gemini-3.1-flash-lite');
+    if (isRetryableModelError(err)) {
+      return await invoke(fallbackModel);
     }
     throw err;
   }
@@ -163,26 +171,34 @@ export async function runSearchGroundedQuery(prompt: string): Promise<{
   sources: GroundedWebSource[];
 }> {
   const ai = getAiClient();
+  const systemInstruction =
+    'You are a market intelligence researcher for GROVIADS. Use Google Search grounding to answer with up-to-date facts, concise executive bullets, and clear takeaways.';
 
-  const invoke = (model: FreeChatModel) =>
+  const invokeGrounded = (model: FreeChatModel) =>
     ai.models.generateContent({
       model,
       contents: prompt,
       config: {
-        systemInstruction:
-          'You are a market intelligence researcher for GROVIADS. Use Google Search grounding to answer with up-to-date facts, concise executive bullets, and clear takeaways.',
+        systemInstruction,
         tools: [{ googleSearch: {} }],
       },
     });
 
   let response;
   try {
-    response = await invoke('gemini-4-hydrogen');
-  } catch (err) {
-    if (isRetryableQuotaOrLoadError(err)) {
-      response = await invoke('gemini-3.1-flash-lite');
-    } else {
-      throw err;
+    response = await invokeGrounded('gemini-4-hydrogen');
+  } catch (firstErr) {
+    try {
+      response = await invokeGrounded('gemini-3.1-flash-lite');
+    } catch {
+      if (isRetryableModelError(firstErr)) {
+        throw firstErr;
+      }
+      response = await ai.models.generateContent({
+        model: 'gemini-3.1-flash-lite',
+        contents: prompt,
+        config: { systemInstruction },
+      });
     }
   }
 
@@ -228,13 +244,15 @@ export async function runMapsGroundedQuery(params: {
     typeof params.longitude === 'number' &&
     Number.isFinite(params.longitude);
 
-  const invoke = (model: FreeChatModel) =>
+  const systemInstruction =
+    'You are a location strategy advisor for GROVIADS. Use Google Maps grounding to provide accurate local market insights and place recommendations. Format output clearly with concise takeaways.';
+
+  const invokeGrounded = (model: FreeChatModel) =>
     ai.models.generateContent({
       model,
       contents: params.prompt,
       config: {
-        systemInstruction:
-          'You are a location strategy advisor for GROVIADS. Use Google Maps grounding to provide accurate local market insights and place recommendations. Format output in clean Markdown.',
+        systemInstruction,
         tools: [{ googleMaps: {} }],
         ...(hasCoords
           ? {
@@ -253,12 +271,19 @@ export async function runMapsGroundedQuery(params: {
 
   let response;
   try {
-    response = await invoke('gemini-4-hydrogen');
-  } catch (err) {
-    if (isRetryableQuotaOrLoadError(err)) {
-      response = await invoke('gemini-3.1-flash-lite');
-    } else {
-      throw err;
+    response = await invokeGrounded('gemini-4-hydrogen');
+  } catch (firstErr) {
+    try {
+      response = await invokeGrounded('gemini-3.1-flash-lite');
+    } catch {
+      if (isRetryableModelError(firstErr)) {
+        throw firstErr;
+      }
+      response = await ai.models.generateContent({
+        model: 'gemini-3.1-flash-lite',
+        contents: params.prompt,
+        config: { systemInstruction },
+      });
     }
   }
 
@@ -270,8 +295,9 @@ export async function runMapsGroundedQuery(params: {
     if (maps?.uri && !seen.has(maps.uri)) {
       seen.add(maps.uri);
       const snippets: string[] = [];
-      const reviewSources = (maps as { placeAnswerSources?: { reviewSnippets?: Array<{ content?: string }> } })
-        .placeAnswerSources?.reviewSnippets;
+      const reviewSources = (
+        maps as { placeAnswerSources?: { reviewSnippets?: Array<{ content?: string }> } }
+      ).placeAnswerSources?.reviewSnippets;
       if (Array.isArray(reviewSources)) {
         for (const r of reviewSources) {
           if (r?.content) snippets.push(r.content);

@@ -416,11 +416,23 @@ export function ContactSection({
   };
 
   return (
-    <div className="bg-[#F8FAFC]">
-      {/* Dedicated Page Header */}
-      <section className="bg-[#0B1215] text-white border-b border-slate-800">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-12 lg:py-16">
-          <p className="text-xs font-mono text-[#60A5FA] mb-3">
+    <div className="bg-[#FAFBFD]">
+      {/* Dedicated Multi-Color Modern Dark Header */}
+      <section className="relative overflow-hidden bg-[#090B10] text-white border-b border-white/10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-16 w-80 h-80 rounded-full bg-[#2B4EFF]/22 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 right-1/4 w-80 h-80 rounded-full bg-[#0D9488]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 w-72 h-72 rounded-full bg-[#EA580C]/16 blur-3xl"
+        />
+        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-8 py-12 lg:py-16">
+          <p className="text-xs font-mono text-[#5EEAD4] mb-3 tracking-wide">
             GROVIADS / Project Enquiry &amp; Business Assessment
           </p>
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -440,7 +452,7 @@ export function ContactSection({
             <button
               type="button"
               onClick={onOpenChat}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer self-start lg:self-auto"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#2B4EFF] hover:bg-[#1E3CE0] text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer self-start lg:self-auto shadow-lg shadow-[#2B4EFF]/25 transition-colors"
             >
               <Lock className="w-4 h-4" />
               Open E2EE Live Chat
@@ -449,23 +461,25 @@ export function ContactSection({
         </div>
       </section>
 
-      <section id="contact" className="py-14 lg:py-20 border-b border-slate-200">
+      <section id="contact" className="py-14 lg:py-20 border-b border-[#E2E7F0]">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
             {/* Left Guidance Column */}
-            <div className="lg:col-span-5">
-              <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-5 mb-6">
-                <div className="flex items-start gap-3">
-                  <MessageCircle className="w-5 h-5 text-[#1D4ED8] shrink-0 mt-0.5" />
+            <div className="lg:col-span-5 space-y-6">
+              <div className="bg-white rounded-2xl border border-[#E2E7F0] p-6 space-y-5 shadow-sm">
+                <div className="rounded-xl bg-[#F0FDFA] border border-[#99F6E4] p-4 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#0D9488] text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <MessageCircle className="w-4 h-4" />
+                  </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#0B1215]">Direct Advisory Contact</p>
-                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                    <p className="text-sm font-semibold text-[#090B10]">Direct Advisory Contact</p>
+                    <p className="text-xs text-slate-700 mt-1 leading-relaxed">
                       For more enquiries, send a WhatsApp message to{' '}
                       <a
                         href={COMPANY_INFO.whatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#1D4ED8] font-medium hover:underline whitespace-nowrap"
+                        className="text-[#0F766E] font-semibold hover:underline whitespace-nowrap"
                       >
                         {COMPANY_INFO.whatsappNumber}
                       </a>{' '}
@@ -473,8 +487,8 @@ export function ContactSection({
                     </p>
                   </div>
                 </div>
-                <div className="pt-4 border-t border-slate-100">
-                  <p className="text-xs font-semibold text-[#0B1215] mb-1">
+                <div className="pt-2 border-t border-[#E2E7F0]/70">
+                  <p className="text-xs font-semibold text-[#090B10] mb-1">
                     Why we ask for these details
                   </p>
                   <p className="text-xs text-slate-600 leading-relaxed">
@@ -482,8 +496,8 @@ export function ContactSection({
                     business intelligence specialist and prepare relevant ideas before replying.
                   </p>
                 </div>
-                <div className="pt-4 border-t border-slate-100">
-                  <p className="text-xs font-semibold text-[#0B1215] mb-1">Privacy Notice</p>
+                <div className="pt-4 border-t border-[#E2E7F0]/70">
+                  <p className="text-xs font-semibold text-[#090B10] mb-1">Privacy Notice</p>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     Information submitted here is used solely to evaluate your project and respond
                     to your enquiry. We never sell or share client data with third parties.
@@ -492,23 +506,31 @@ export function ContactSection({
               </div>
 
               {onOpenAiHub && (
-                <div className="mb-6">
-                  <button
-                    type="button"
-                    onClick={onOpenAiHub}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-[#1D4ED8] hover:text-[#1E40AF] transition-colors cursor-pointer"
-                  >
-                    <Bot className="w-4 h-4" />
-                    Want instant AI scoping or market research? Open AI Hub →
-                  </button>
+                <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] p-5 flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-mono text-[#C2410C] font-semibold">
+                      Instant Scoping &amp; Live Grounding
+                    </p>
+                    <p className="text-sm font-semibold text-[#090B10] mt-1">
+                      Need immediate architecture or market research ideas?
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onOpenAiHub}
+                      className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#EA580C] hover:text-[#C2410C] transition-colors cursor-pointer"
+                    >
+                      <Bot className="w-4 h-4" />
+                      Open GROVIADS AI Hub →
+                    </button>
+                  </div>
                 </div>
               )}
 
               {recentEnquiries.length > 0 && (
-                <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+                <div className="bg-white rounded-2xl border border-[#E2E7F0] p-5 space-y-3 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#0B1215] flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                    <p className="text-xs font-semibold text-[#090B10] flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#2B4EFF]" />
                       Your Recent Enquiries
                     </p>
                     <button
@@ -524,13 +546,13 @@ export function ContactSection({
                     {recentEnquiries.map((item) => (
                       <div
                         key={item.leadId}
-                        className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 text-xs"
+                        className="rounded-xl bg-[#FAFBFD] border border-[#E2E7F0] px-3.5 py-2.5 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#0B1215] truncate">
+                          <span className="font-semibold text-[#090B10] truncate">
                             {item.serviceInterest}
                           </span>
-                          <span className="font-mono text-[11px] text-[#1D4ED8] shrink-0">
+                          <span className="font-mono text-[11px] text-[#2B4EFF] shrink-0">
                             {item.leadId}
                           </span>
                         </div>
@@ -546,331 +568,334 @@ export function ContactSection({
 
             {/* Right Enquiry Form Column */}
             <div className="lg:col-span-7" ref={formTopRef}>
-              <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8">
-                {selectedScopeServices.length > 0 && (
-                  <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 flex items-start justify-between gap-3">
-                    <div className="text-xs text-slate-700 leading-relaxed">
-                      <span className="font-semibold text-[#0B1215]">Shortlisted Scope:</span>{' '}
-                      {selectedScopeServices.join(' · ')}
-                    </div>
-                    {onClearScope && (
-                      <button
-                        type="button"
-                        onClick={onClearScope}
-                        aria-label="Clear shortlisted services"
-                        className="text-slate-500 hover:text-[#0B1215] shrink-0 cursor-pointer"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {submittedConfirmation && (
-                  <div
-                    role="status"
-                    className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-slate-800"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-                        <div className="space-y-1.5">
-                          <p className="font-semibold text-emerald-950">
-                            Thank you, {submittedConfirmation.name}. Your enquiry (
-                            <span className="font-mono">{submittedConfirmation.leadId}</span>) has
-                            been submitted.
-                          </p>
-                          <p className="text-xs text-emerald-900 leading-relaxed">
-                            Service requested:{' '}
-                            <span className="font-semibold">
-                              {submittedConfirmation.serviceInterest}
-                            </span>
-                            . The GROVIADS team will contact you at{' '}
-                            <span className="font-semibold">{submittedConfirmation.email}</span>{' '}
-                            within 24 hours.
-                          </p>
-                          {submittedConfirmation.emailDeliveryState !== 'manual_backup' && (
-                            <p className="text-xs text-emerald-800">
-                              For more enquiries, send a WhatsApp message to{' '}
-                              <a
-                                href={COMPANY_INFO.whatsappHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="font-semibold underline underline-offset-2 hover:text-emerald-950 whitespace-nowrap"
-                              >
-                                {COMPANY_INFO.whatsappNumber}
-                              </a>
-                              .
-                            </p>
-                          )}
-                          {submittedConfirmation.emailDeliveryState === 'manual_backup' && (
-                            <div className="pt-1">
-                              <a
-                                href={buildWhatsAppHref(submittedConfirmation)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] underline underline-offset-4 hover:text-[#1E40AF]"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5" />
-                                For more enquiries, send a WhatsApp message to{' '}
-                                {COMPANY_INFO.whatsappNumber} →
-                              </a>
-                            </div>
-                          )}
-                        </div>
+              <div className="bg-white rounded-2xl border border-[#E2E7F0] overflow-hidden shadow-sm">
+                <div className="prism-hairline" aria-hidden="true" />
+                <div className="p-6 sm:p-8">
+                  {selectedScopeServices.length > 0 && (
+                    <div className="mb-6 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-4 py-3 flex items-start justify-between gap-3">
+                      <div className="text-xs text-slate-700 leading-relaxed">
+                        <span className="font-semibold text-[#090B10]">Shortlisted Scope:</span>{' '}
+                        {selectedScopeServices.join(' · ')}
                       </div>
-                      <button
-                        type="button"
-                        aria-label="Dismiss confirmation"
-                        onClick={() => setSubmittedConfirmation(null)}
-                        className="text-emerald-700 hover:text-emerald-950 shrink-0 cursor-pointer"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {formBannerError && (
-                  <div
-                    role="alert"
-                    className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-                  >
-                    {formBannerError}
-                  </div>
-                )}
-
-                <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <label
-                        htmlFor="lead-name"
-                        className="block text-xs font-semibold text-slate-700 mb-1.5"
-                      >
-                        Full Name *
-                      </label>
-                      <input
-                        id="lead-name"
-                        name="name"
-                        type="text"
-                        autoComplete="name"
-                        maxLength={120}
-                        value={name}
-                        onChange={(e) => {
-                          setName(e.target.value);
-                          clearFieldError('name');
-                        }}
-                        aria-invalid={Boolean(errors.name)}
-                        aria-describedby={errors.name ? 'lead-name-error' : undefined}
-                        placeholder="e.g. Rohan Sharma"
-                        className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none ${
-                          errors.name
-                            ? 'border-red-400 focus:border-red-600'
-                            : 'border-slate-300 focus:border-[#1D4ED8]'
-                        }`}
-                      />
-                      {errors.name && (
-                        <p id="lead-name-error" className="text-xs text-red-600 mt-1">
-                          {errors.name}
-                        </p>
+                      {onClearScope && (
+                        <button
+                          type="button"
+                          onClick={onClearScope}
+                          aria-label="Clear shortlisted services"
+                          className="text-slate-500 hover:text-[#090B10] shrink-0 cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
                       )}
                     </div>
+                  )}
 
-                    <div>
-                      <label
-                        htmlFor="lead-email"
-                        className="block text-xs font-semibold text-slate-700 mb-1.5"
-                      >
-                        Email Address *
-                      </label>
-                      <input
-                        id="lead-email"
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        maxLength={180}
-                        value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
-                          clearFieldError('email');
-                        }}
-                        aria-invalid={Boolean(errors.email)}
-                        aria-describedby={errors.email ? 'lead-email-error' : undefined}
-                        placeholder="you@company.com"
-                        className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none ${
-                          errors.email
-                            ? 'border-red-400 focus:border-red-600'
-                            : 'border-slate-300 focus:border-[#1D4ED8]'
-                        }`}
-                      />
-                      {errors.email && (
-                        <p id="lead-email-error" className="text-xs text-red-600 mt-1">
-                          {errors.email}
-                        </p>
-                      )}
+                  {submittedConfirmation && (
+                    <div
+                      role="status"
+                      className="mb-6 rounded-xl border border-[#99F6E4] bg-[#F0FDFA] p-4 text-sm text-slate-800"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <CheckCircle2 className="w-5 h-5 text-[#0D9488] shrink-0 mt-0.5" />
+                          <div className="space-y-1.5">
+                            <p className="font-semibold text-teal-950">
+                              Thank you, {submittedConfirmation.name}. Your enquiry (
+                              <span className="font-mono">{submittedConfirmation.leadId}</span>) has
+                              been submitted.
+                            </p>
+                            <p className="text-xs text-teal-900 leading-relaxed">
+                              Service requested:{' '}
+                              <span className="font-semibold">
+                                {submittedConfirmation.serviceInterest}
+                              </span>
+                              . The GROVIADS team will contact you at{' '}
+                              <span className="font-semibold">{submittedConfirmation.email}</span>{' '}
+                              within 24 hours.
+                            </p>
+                            {submittedConfirmation.emailDeliveryState !== 'manual_backup' && (
+                              <p className="text-xs text-teal-800">
+                                For more enquiries, send a WhatsApp message to{' '}
+                                <a
+                                  href={COMPANY_INFO.whatsappHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold underline underline-offset-2 hover:text-teal-950 whitespace-nowrap"
+                                >
+                                  {COMPANY_INFO.whatsappNumber}
+                                </a>
+                                .
+                              </p>
+                            )}
+                            {submittedConfirmation.emailDeliveryState === 'manual_backup' && (
+                              <div className="pt-1">
+                                <a
+                                  href={buildWhatsAppHref(submittedConfirmation)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2B4EFF] underline underline-offset-4 hover:text-[#1E3CE0]"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                  For more enquiries, send a WhatsApp message to{' '}
+                                  {COMPANY_INFO.whatsappNumber} →
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label="Dismiss confirmation"
+                          onClick={() => setSubmittedConfirmation(null)}
+                          className="text-teal-700 hover:text-teal-950 shrink-0 cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {formBannerError && (
+                    <div
+                      role="alert"
+                      className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                    >
+                      {formBannerError}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <div>
+                        <label
+                          htmlFor="lead-name"
+                          className="block text-xs font-semibold text-slate-700 mb-1.5"
+                        >
+                          Full Name *
+                        </label>
+                        <input
+                          id="lead-name"
+                          name="name"
+                          type="text"
+                          autoComplete="name"
+                          maxLength={120}
+                          value={name}
+                          onChange={(e) => {
+                            setName(e.target.value);
+                            clearFieldError('name');
+                          }}
+                          aria-invalid={Boolean(errors.name)}
+                          aria-describedby={errors.name ? 'lead-name-error' : undefined}
+                          placeholder="e.g. Rohan Sharma"
+                          className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#090B10] placeholder:text-slate-400 focus:outline-none transition-colors ${
+                            errors.name
+                              ? 'border-red-400 focus:border-red-600'
+                              : 'border-[#CBD5E1] focus:border-[#2B4EFF]'
+                          }`}
+                        />
+                        {errors.name && (
+                          <p id="lead-name-error" className="text-xs text-red-600 mt-1">
+                            {errors.name}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="lead-email"
+                          className="block text-xs font-semibold text-slate-700 mb-1.5"
+                        >
+                          Email Address *
+                        </label>
+                        <input
+                          id="lead-email"
+                          name="email"
+                          type="email"
+                          autoComplete="email"
+                          maxLength={180}
+                          value={email}
+                          onChange={(e) => {
+                            setEmail(e.target.value);
+                            clearFieldError('email');
+                          }}
+                          aria-invalid={Boolean(errors.email)}
+                          aria-describedby={errors.email ? 'lead-email-error' : undefined}
+                          placeholder="you@company.com"
+                          className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#090B10] placeholder:text-slate-400 focus:outline-none transition-colors ${
+                            errors.email
+                              ? 'border-red-400 focus:border-red-600'
+                              : 'border-[#CBD5E1] focus:border-[#2B4EFF]'
+                          }`}
+                        />
+                        {errors.email && (
+                          <p id="lead-email-error" className="text-xs text-red-600 mt-1">
+                            {errors.email}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <div>
+                        <label
+                          htmlFor="lead-country"
+                          className="block text-xs font-semibold text-slate-700 mb-1.5"
+                        >
+                          Country *
+                        </label>
+                        <select
+                          id="lead-country"
+                          name="country"
+                          value={country}
+                          onChange={(e) => {
+                            setCountry(e.target.value);
+                            clearFieldError('country');
+                          }}
+                          aria-invalid={Boolean(errors.country)}
+                          aria-describedby={errors.country ? 'lead-country-error' : undefined}
+                          className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#090B10] bg-white focus:outline-none transition-colors ${
+                            errors.country
+                              ? 'border-red-400 focus:border-red-600'
+                              : 'border-[#CBD5E1] focus:border-[#2B4EFF]'
+                          }`}
+                        >
+                          {COUNTRIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                        {errors.country && (
+                          <p id="lead-country-error" className="text-xs text-red-600 mt-1">
+                            {errors.country}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="lead-phone"
+                          className="block text-xs font-semibold text-slate-700 mb-1.5"
+                        >
+                          Phone or WhatsApp Number *
+                        </label>
+                        <input
+                          id="lead-phone"
+                          name="phone"
+                          type="tel"
+                          autoComplete="tel"
+                          maxLength={40}
+                          value={phone}
+                          onChange={(e) => {
+                            setPhone(e.target.value);
+                            clearFieldError('phone');
+                          }}
+                          aria-invalid={Boolean(errors.phone)}
+                          aria-describedby={errors.phone ? 'lead-phone-error' : undefined}
+                          placeholder="+91 98765 43210"
+                          className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#090B10] placeholder:text-slate-400 focus:outline-none transition-colors ${
+                            errors.phone
+                              ? 'border-red-400 focus:border-red-600'
+                              : 'border-[#CBD5E1] focus:border-[#2B4EFF]'
+                          }`}
+                        />
+                        {errors.phone && (
+                          <p id="lead-phone-error" className="text-xs text-red-600 mt-1">
+                            {errors.phone}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
                     <div>
                       <label
-                        htmlFor="lead-country"
+                        htmlFor="lead-service"
                         className="block text-xs font-semibold text-slate-700 mb-1.5"
                       >
-                        Country *
+                        Service of Interest *
                       </label>
                       <select
-                        id="lead-country"
-                        name="country"
-                        value={country}
+                        id="lead-service"
+                        name="serviceInterest"
+                        value={serviceInterest}
                         onChange={(e) => {
-                          setCountry(e.target.value);
-                          clearFieldError('country');
+                          setServiceInterest(e.target.value);
+                          clearFieldError('serviceInterest');
                         }}
-                        aria-invalid={Boolean(errors.country)}
-                        aria-describedby={errors.country ? 'lead-country-error' : undefined}
-                        className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none ${
-                          errors.country
+                        aria-invalid={Boolean(errors.serviceInterest)}
+                        aria-describedby={errors.serviceInterest ? 'lead-service-error' : undefined}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#090B10] bg-white focus:outline-none transition-colors ${
+                          errors.serviceInterest
                             ? 'border-red-400 focus:border-red-600'
-                            : 'border-slate-300 focus:border-[#1D4ED8]'
+                            : 'border-[#CBD5E1] focus:border-[#2B4EFF]'
                         }`}
                       >
-                        {COUNTRIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
+                        {SERVICE_CATEGORIES.map((s) => (
+                          <option key={s.id} value={s.title}>
+                            {s.index}. {s.title}
                           </option>
                         ))}
                       </select>
-                      {errors.country && (
-                        <p id="lead-country-error" className="text-xs text-red-600 mt-1">
-                          {errors.country}
+                      {errors.serviceInterest && (
+                        <p id="lead-service-error" className="text-xs text-red-600 mt-1">
+                          {errors.serviceInterest}
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <label
-                        htmlFor="lead-phone"
-                        className="block text-xs font-semibold text-slate-700 mb-1.5"
-                      >
-                        Phone or WhatsApp Number *
-                      </label>
-                      <input
-                        id="lead-phone"
-                        name="phone"
-                        type="tel"
-                        autoComplete="tel"
-                        maxLength={40}
-                        value={phone}
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label
+                          htmlFor="lead-challenges"
+                          className="block text-xs font-semibold text-slate-700"
+                        >
+                          Business Challenges &amp; Goals *
+                        </label>
+                        <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                          {challenges.trim().length} / 2000
+                        </span>
+                      </div>
+                      <textarea
+                        id="lead-challenges"
+                        name="challenges"
+                        rows={4}
+                        maxLength={2000}
+                        value={challenges}
                         onChange={(e) => {
-                          setPhone(e.target.value);
-                          clearFieldError('phone');
+                          setChallenges(e.target.value);
+                          clearFieldError('challenges');
                         }}
-                        aria-invalid={Boolean(errors.phone)}
-                        aria-describedby={errors.phone ? 'lead-phone-error' : undefined}
-                        placeholder="+91 98765 43210"
-                        className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none ${
-                          errors.phone
+                        aria-invalid={Boolean(errors.challenges)}
+                        aria-describedby={errors.challenges ? 'lead-challenges-error' : undefined}
+                        placeholder="Briefly describe what you want to achieve, current bottlenecks, and ideal timeline..."
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#090B10] placeholder:text-slate-400 focus:outline-none transition-colors ${
+                          errors.challenges
                             ? 'border-red-400 focus:border-red-600'
-                            : 'border-slate-300 focus:border-[#1D4ED8]'
+                            : 'border-[#CBD5E1] focus:border-[#2B4EFF]'
                         }`}
                       />
-                      {errors.phone && (
-                        <p id="lead-phone-error" className="text-xs text-red-600 mt-1">
-                          {errors.phone}
+                      {errors.challenges && (
+                        <p id="lead-challenges-error" className="text-xs text-red-600 mt-1">
+                          {errors.challenges}
                         </p>
                       )}
                     </div>
-                  </div>
 
-                  <div>
-                    <label
-                      htmlFor="lead-service"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
-                    >
-                      Service of Interest *
-                    </label>
-                    <select
-                      id="lead-service"
-                      name="serviceInterest"
-                      value={serviceInterest}
-                      onChange={(e) => {
-                        setServiceInterest(e.target.value);
-                        clearFieldError('serviceInterest');
-                      }}
-                      aria-invalid={Boolean(errors.serviceInterest)}
-                      aria-describedby={errors.serviceInterest ? 'lead-service-error' : undefined}
-                      className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none ${
-                        errors.serviceInterest
-                          ? 'border-red-400 focus:border-red-600'
-                          : 'border-slate-300 focus:border-[#1D4ED8]'
-                      }`}
-                    >
-                      {SERVICE_CATEGORIES.map((s) => (
-                        <option key={s.id} value={s.title}>
-                          {s.index}. {s.title}
-                        </option>
-                      ))}
-                    </select>
-                    {errors.serviceInterest && (
-                      <p id="lead-service-error" className="text-xs text-red-600 mt-1">
-                        {errors.serviceInterest}
+                    <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <p className="text-xs text-slate-500">
+                        Direct inbox delivery · 24-hour advisory response SLA
                       </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <label
-                        htmlFor="lead-challenges"
-                        className="block text-xs font-semibold text-slate-700"
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#2B4EFF] hover:bg-[#1E3CE0] disabled:opacity-60 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
                       >
-                        Business Challenges &amp; Goals *
-                      </label>
-                      <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-                        {challenges.trim().length} / 2000
-                      </span>
+                        <Send className="w-4 h-4" />
+                        {submitting ? 'Submitting Enquiry...' : 'Submit Project Enquiry'}
+                      </button>
                     </div>
-                    <textarea
-                      id="lead-challenges"
-                      name="challenges"
-                      rows={4}
-                      maxLength={2000}
-                      value={challenges}
-                      onChange={(e) => {
-                        setChallenges(e.target.value);
-                        clearFieldError('challenges');
-                      }}
-                      aria-invalid={Boolean(errors.challenges)}
-                      aria-describedby={errors.challenges ? 'lead-challenges-error' : undefined}
-                      placeholder="Briefly describe what you want to achieve, current bottlenecks, and ideal timeline..."
-                      className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none ${
-                        errors.challenges
-                          ? 'border-red-400 focus:border-red-600'
-                          : 'border-slate-300 focus:border-[#1D4ED8]'
-                      }`}
-                    />
-                    {errors.challenges && (
-                      <p id="lead-challenges-error" className="text-xs text-red-600 mt-1">
-                        {errors.challenges}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <p className="text-xs text-slate-500">
-                      Direct inbox delivery · 24-hour advisory response SLA
-                    </p>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-60 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Send className="w-4 h-4" />
-                      {submitting ? 'Submitting Enquiry...' : 'Submit Project Enquiry'}
-                    </button>
-                  </div>
-                </form>
+                  </form>
+                </div>
               </div>
             </div>
           </div>
